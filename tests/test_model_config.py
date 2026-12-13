@@ -64,8 +64,20 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r12(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "12")
+    def test_revision_is_r13(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "13")
+
+    def test_myos_new_donation_and_unlock_removed(self):
+        root = REPO / "package/luci-theme-myos-new"
+        header = (root / "root/usr/share/ucode/luci/template/themes/myos-new/header.ut").read_text()
+        footer = (root / "root/usr/share/ucode/luci/template/themes/myos-new/footer.ut").read_text()
+        controller = (root / "root/usr/lib/lua/luci/controller/myos_new.lua").read_text()
+        self.assertNotIn("打赏支持", header)
+        self.assertNotIn("冠名支持", header)
+        self.assertNotIn("unlock", footer)
+        self.assertNotIn("unlock_plugins", controller)
+        self.assertNotIn('"unlock"', controller)
+        self.assertFalse((root / "root/www/luci-static/myos-new/unlock.js").exists())
 
     def test_myos_new_ui_is_default_theme(self):
         seed = (REPO / "config/seed.config").read_text()

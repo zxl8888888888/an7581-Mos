@@ -15,7 +15,6 @@ function index()
     entry({"admin", "myos", "theme_update"}, call("theme_update")).leaf = true
     entry({"admin", "myos", "theme_install"}, post("theme_install")).leaf = true
     entry({"admin", "myos", "theme_install_status"}, call("theme_install_status")).leaf = true
-    entry({"admin", "myos", "unlock"}, post("unlock_plugins")).leaf = true
 end
 
 local function device_profile(board)
@@ -96,18 +95,6 @@ function notices()
     luci.http.prepare_content("application/json")
     luci.http.header("Cache-Control","no-store")
     luci.http.write_json(result)
-end
-
-function unlock_plugins()
-    local available, system = pcall(require, "myos_plugins")
-    if available and type(system.unlock) == "function" then return system.unlock() end
-    local ok, backend = pcall(require, "luci.controller.zz_mwrt_fancontrol")
-    if ok and type(backend.action_Outofnetwork) == "function" then
-        return backend.action_Outofnetwork()
-    end
-    luci.http.status(404, "Not Found")
-    luci.http.prepare_content("application/json")
-    luci.http.write_json({error="当前固件未提供插件认证接口"})
 end
 
 local function sim_name_cache(iccid)

@@ -49,8 +49,6 @@ make package/luci-theme-myos-new/compile CONFIG_PACKAGE_luci-theme-myos-new=m
 
 继承 1.0.2-r3：CPU、内存、温度、存储占用前移；展示实际活动连接数和 turboacc 提供的加速类型、PPE 已绑定/总表项；补齐各级菜单的 SVG 图标和 OpenClash 等页面的功能标签；移除产品图下的 MAC 地址。设置向导使用 MYOS-NEW 标识和深色材质；补全接口信息框、悬浮详情、TurboACC 及蜂窝设置页面配色。
 
-已登录页面的空白处连续键入 `myosmyos`，或连续点击侧栏底部固件版本 8 次，打开插件口令框。通过 POST 和 LuCI token 调用 `admin/myos/unlock`，转给固件已有的 `zz_mwrt_fancontrol.action_Outofnetwork` 核验，成功后刷新菜单，不重启设备。适配入口解决原接口仅在 Argon 主题下注册的问题。66.1 当前后端为本机口令核验；其他固件依据各自已有后端处理。主题不更改口令或插件运行状态；缺少原核验后端的固件明确显示接口不可用。
-
 SIM 名称依据原厂 queryTypeByIccid 协议，以完整 ICCID 发送加密 JSON 并解密响应，使用设备已有的 nradio_crypto -O。仅接受成功响应的卡名，“普通卡”也须由云端返回，不能用卡槽类型或请求失败推断。按 ICCID 分别缓存五分钟，查询不阻塞首页状态轮询；失败显示名称暂不可用。可读取原厂 cpestatus 及 QModem SIM 缓存，未安装 nradio_crypto 的系统保留设备现有名称并显示查询不可用，不控制拨号或安装流程。66.166 原厂设备仅用于只读核对协议，不作为主题运行依赖。
 
 包含 1.0.1 的搜索框顺序、LuCI 非当前标签页隐藏、编辑弹窗遮罩、下拉按钮、登录首页选中状态、手机表格溢出、本地时间时区和重复网关修复。
