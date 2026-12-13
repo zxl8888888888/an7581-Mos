@@ -198,16 +198,16 @@ echo "OAF 源码已注入；特征库 887 应用，sha256=$FEATURE_SHA"
 endg
 
 # ---------------------------------------------------------------
-# 2.5a) 主题策略（2026-11-28 调整）：mac / Aurora 主题整体移除，
-#       默认主题 Argon（jerrykuku 官方 v3.1.4，immortalwrt/luci feed
-#       同步维护，OP 最火主题），唯一主题。
-#       Argon 自带的 30- 抢默认脚本由 files 覆盖废掉（见 3.4b），
-#       默认主题写死在 files/etc/config/luci（3.0.1 静态配置文件化）。
+# 2.5a) 主题策略（R12）：移植 MYOS-NEW 通用 UI 面板，作为默认主题；
+#       Argon 保留为回退（不删除 feed 包）。MYOS-NEW 的 99-myos-new
+#       uci-defaults 会在首启注册并选中 /luci-static/myos-new。
 # ---------------------------------------------------------------
-group "主题策略：默认 Argon（mac / Aurora 已移除）"
+group "主题策略：默认 MYOS-NEW UI 面板（Argon 回退）"
 grep -q "CONFIG_PACKAGE_luci-theme-argon=y" "$SEED" || {
-  echo "::error::seed 缺少 luci-theme-argon（默认主题包）"; exit 1; }
-echo "默认主题：Argon（feed 版）；唯一主题"
+  echo "::error::seed 缺少 luci-theme-argon（回退主题包）"; exit 1; }
+grep -q "CONFIG_PACKAGE_luci-theme-myos-new=y" "$SEED" || {
+  echo "::error::seed 缺少 luci-theme-myos-new（MYOS UI 面板）"; exit 1; }
+echo "默认主题：MYOS-NEW；Argon 回退"
 endg
 
 # ---------------------------------------------------------------
@@ -273,13 +273,13 @@ mkdir -p "$OVL/etc/uci-defaults" "$OVL/etc/openclash/core" "$OVL/etc/config"
 # ---------------------------------------------------------------
 group "静态配置文件化（luci / system / firewall / dhcp）"
 
-# 3.0.1 LuCI：简体中文 + Argon 默认主题（替代 99-lang-theme / 30_luci-theme-argon）
+# 3.0.1 LuCI：简体中文 + MYOS-NEW 默认主题（Argon 保留为回退）
 LCFG="$SRC/feeds/luci/modules/luci-base/root/etc/config/luci"
 [ -f "$LCFG" ] || { echo "::error::luci-base 默认 config 未找到"; exit 1; }
 cp "$LCFG" "$OVL/etc/config/luci"
-sed -i "s|option lang 'auto'|option lang 'zh_cn'|; s|option mediaurlbase .*|option mediaurlbase '/luci-static/argon'|" "$OVL/etc/config/luci"
+sed -i "s|option lang 'auto'|option lang 'zh_cn'|; s|option mediaurlbase .*|option mediaurlbase '/luci-static/myos-new'|" "$OVL/etc/config/luci"
 grep -q "option lang 'zh_cn'" "$OVL/etc/config/luci" && \
-grep -q "mediaurlbase '/luci-static/argon'" "$OVL/etc/config/luci" || {
+grep -q "mediaurlbase '/luci-static/myos-new'" "$OVL/etc/config/luci" || {
   echo "::error::luci 静态配置生成失败"; exit 1; }
 
 # 3.0.2 system：Asia/Shanghai + 国内 NTP + hostname 固化机型名（替代 99-timezone）
@@ -996,7 +996,7 @@ for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-d
          luci-app-airoha-npu luci-app-openclash \
          luci-app-cpufreq \
          zoneinfo-core zoneinfo-asia \
-         luci-theme-argon luci-i18n-base-zh-cn \
+         luci-theme-argon luci-theme-myos-new luci-i18n-base-zh-cn \
          usb-modeswitch kmod-usb-net-qmi-wwan chat comgt \
          kmod-usb-serial-sierrawireless kmod-mtk-t7xx \
          autocore kmod-crypto-hw-eip93 kmod-cryptodev openssl-util \

@@ -64,8 +64,15 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r11(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "11")
+    def test_revision_is_r12(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "12")
+
+    def test_myos_new_ui_is_default_theme(self):
+        seed = (REPO / "config/seed.config").read_text()
+        self.assertIn("CONFIG_PACKAGE_luci-theme-myos-new=y", seed)
+        self.assertIn("luci-theme-myos-new", self.prepare)
+        self.assertIn("mediaurlbase '/luci-static/myos-new'", self.prepare)
+        self.assertTrue((REPO / "package/luci-theme-myos-new/Makefile").exists())
 
 
 if __name__ == "__main__":
