@@ -71,6 +71,7 @@ class ModelConfigTest(unittest.TestCase):
         seed = (REPO / "config/seed.config").read_text()
         self.assertIn("CONFIG_PACKAGE_luci-theme-myos-new=y", seed)
         self.assertIn("luci-theme-myos-new", self.prepare)
+        self.assertIn("for p in OpenAppFilter oaf-feature luci-theme-myos-new", self.prepare)
         self.assertIn("mediaurlbase '/luci-static/myos-new'", self.prepare)
         self.assertTrue((REPO / "package/luci-theme-myos-new/Makefile").exists())
 
