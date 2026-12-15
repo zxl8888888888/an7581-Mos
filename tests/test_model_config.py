@@ -64,8 +64,8 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r13a(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "13a")
+    def test_revision_is_r13b(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "13b")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -73,7 +73,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R13a-", out)
+        self.assertIn("-R13b-", out)
 
     def test_new_models_are_in_build_matrix(self):
         workflow = (REPO / ".github/workflows/build.yml").read_text()
@@ -84,6 +84,20 @@ class ModelConfigTest(unittest.TestCase):
             self.assertIn(f"- model: {model}", workflow)
             self.assertIn(f"profile: {profile}", workflow)
         self.assertIn("nokia_xg-140g-md-ubi", self.prepare)
+
+    def test_xg140g_has_independent_model_dts(self):
+        self.assertIn("Nokia XG-140G-MD (UBI)", self.prepare)
+        self.assertIn("an7581-nokia_xg-140g-md-ubi.dts", self.prepare)
+        self.assertIn('DEVICE_DTS := an7581-nokia_xg-140g-md-ubi', self.prepare)
+
+    def test_all_models_cpu_thermal_tuning(self):
+        init = REPO / "config/overlay/etc/init.d/cpu-thermal-tuning"
+        self.assertTrue(init.exists())
+        text = init.read_text()
+        self.assertIn("cap=1000000", text)
+        self.assertIn("up_threshold", text)
+        self.assertIn("cpu-thermal-tuning", self.prepare)
+        self.assertIn("START=90", text)
 
     def test_myos_new_unused_assets_trimmed(self):
         root = REPO / "package/luci-theme-myos-new"

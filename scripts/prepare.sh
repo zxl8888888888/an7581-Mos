@@ -345,6 +345,10 @@ install -m 0755 "$REPO/config/overlay/sbin/cpuinfo"      "$OVL/sbin/cpuinfo"
 install -m 0755 "$REPO/config/overlay/sbin/cpufreq_real" "$OVL/sbin/cpufreq_real"
 install -m 0755 "$REPO/config/overlay/sbin/ppeinfo"      "$OVL/sbin/ppeinfo"
 install -m 0755 "$REPO/config/overlay/sbin/tempinfo"     "$OVL/sbin/tempinfo"
+# 全机型 CPU 温度优化：限制最高频 + 调优 ondemand（每次启动生效）
+mkdir -p "$OVL/etc/init.d"
+install -m 0755 "$REPO/config/overlay/etc/init.d/cpu-thermal-tuning" \
+                "$OVL/etc/init.d/cpu-thermal-tuning"
 
 # 3.4a rpcd file ACL 授权：新版 rpcd 的 file 对象按「路径白名单」授权
 #     （fnmatch 通配，且先 realpath 解析符号链接再查），LuCI 概览页的
@@ -834,19 +838,30 @@ echo "openssl hash: $(sha256sum dl/openssl-3.5.9.tar.gz | cut -d' ' -f1)"
 endg
 
 # ---------------------------------------------------------------
-# XG-140G-MD：与 XG-040G-MD 同主板/同 DTS，仅增加 2.5G WAN 与电话口；
-# pbs05/ponwrt 尚未提供独立 profile。这里在源码树生成兼容 profile，
-# 镜像 metadata 支持 nokia,xg-140g-md-ubi 与 040g 两个 board_name。
+# XG-140G-MD：与 XG-040G-MD 同主板；生成独立 DTS 只改 model/兼容字串，
+# compatible 仍以 nokia,xg-040g-md-ubi 为首，保留原有 network/PON/升级
+# board_name 映射，同时让 LuCI/ubus 显示 XG-140G-MD 而不是 XG-040G-MD。
 if [ "$MODEL" = "xg-140g-md" ]; then
   MK140="target/linux/airoha/image/an7581.mk"
+  DTS140="target/linux/airoha/dts/an7581-nokia_xg-140g-md-ubi.dts"
+  SRC_DTS140="target/linux/airoha/dts/an7581-nokia_xg-040g-md-ubi.dts"
   [ -f "$MK140" ] || { echo "::error::缺少 AN7581 image 定义: $MK140"; exit 1; }
+  [ -f "$SRC_DTS140" ] || { echo "::error::缺少 040G-MD DTS: $SRC_DTS140"; exit 1; }
+  if [ ! -f "$DTS140" ]; then
+    cp "$SRC_DTS140" "$DTS140"
+    sed -i 's|model = "Nokia XG-040G-MD (UBI)";|model = "Nokia XG-140G-MD (UBI)";|; s|compatible = "nokia,xg-040g-md-ubi", "airoha,an7581",|compatible = "nokia,xg-040g-md-ubi", "nokia,xg-140g-md-ubi", "airoha,an7581",|' "$DTS140"
+  fi
+  grep -q 'model = "Nokia XG-140G-MD (UBI)";' "$DTS140" || {
+    echo "::error::XG-140G-MD DTS model 生成失败"; exit 1; }
+  grep -q 'nokia,xg-140g-md-ubi' "$DTS140" || {
+    echo "::error::XG-140G-MD DTS compatible 生成失败"; exit 1; }
   if ! grep -q '^define Device/nokia_xg-140g-md-ubi$' "$MK140"; then
     cat >> "$MK140" <<'XG140'
 define Device/nokia_xg-140g-md-ubi
   $(call Device/nokia_xg-040g-md-common)
   DEVICE_MODEL := XG-140G-MD
   DEVICE_VARIANT := (UBI)
-  DEVICE_DTS := an7581-nokia_xg-040g-md-ubi
+  DEVICE_DTS := an7581-nokia_xg-140g-md-ubi
   SUPPORTED_DEVICES += nokia,xg-140g-md-ubi nokia,xg-040g-md-ubi nokia,xg-040g-md-ubi-usb-sfp
   $(call Device/nokia_xg-040g-md-ubi-images)
 endef
@@ -855,7 +870,7 @@ XG140
   fi
   grep -q '^define Device/nokia_xg-140g-md-ubi$' "$MK140" || {
     echo "::error::XG-140G-MD profile 生成失败"; exit 1; }
-  echo "XG-140G-MD 兼容 profile 已生成（复用 040G-MD DTS）"
+  echo "XG-140G-MD 独立 DTS/profile 已生成（显示 140G，board_name 仍兼容 040G）"
 fi
 
 # 6) .config

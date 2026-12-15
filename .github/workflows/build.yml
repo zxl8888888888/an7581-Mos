@@ -186,4 +186,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "HG5382A / XG-040G-MF / MD 定制版 $(date +%Y%m%d-%H%M)" \
-            --notes "R13a（2026-12-15）：新增 XG-140G-MD（复用 040G-MD 平台/DTS）与 HG5585F-CT（AN7581+MT7916D）固件；所有型号精简 MYOS-NEW 未使用产品图/视频并压缩品牌图，降低内存/rootfs 占用；AN7581 软件 AES（ARM64/NEON/BS）与 MF 硬件 AES（ARMv8 CE）保持；移除 MYOS UI 打赏/冠名及 8 次点击插件认证入口；HG5382A 不含 QModem/短信转发/打印服务器。内置 OAF 家长控制（appfilter + kmod-oaf + LuCI + 独立特征库 887 应用）。机型：hg5382a / hg5585f-ct / xg-040g-mf / xg-040g-md / xg-140g-md；按用户要求不集成 PassWall、上网时间控制、微信推送、ddnsto、WOL、nlbwmon、AdGuard Home、硬盘休眠；代理 OpenClash；三者均含 EIP93 + cryptodev；MD/MF 不编入 MT7916 WiFi；HG5382A 不含 QModem/打印共享，其余保留；ONU/NPU 插件 + 调优 + htop。"
+            --notes "R13b（2026-12-15）：修复 XG-140G-MD 显示为 XG-040G-MD（独立 DTS model=140G，board_name 仍兼容 040G）；全机型 CPU 温度优化（最高 1.0GHz、ondemand 85/降频因子10/100ms、关闭 boost）；新增 XG-140G-MD 与 HG5585F-CT；MYOS 主题精简未使用图片/视频与 512px 品牌图；移除打赏/冠名及 8 次点击插件认证入口；HG5382A 不含 QModem/打印服务器；AN7581 软件 AES、MF 硬件 AES；OAF 887 特征库。机型：hg5382a / hg5585f-ct / xg-040g-mf / xg-040g-md / xg-140g-md。"

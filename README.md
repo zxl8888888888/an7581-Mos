@@ -59,6 +59,17 @@
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
 
+## R13b 变更（2026-12-15）
+
+- 修复 XG-140G-MD 在 LuCI/ubus 中显示为 XG-040G-MD 的问题：为 140G 生成独立 DTS，
+  `model` 改为 `Nokia XG-140G-MD (UBI)`；`compatible` 仍以 040G 为首，保留
+  原 040G 的 network/PON/升级 board_name 映射与刷机兼容性。
+- CPU 温度优化（全部型号）：新增 `/etc/init.d/cpu-thermal-tuning`，每次启动生效：
+  - AN7581/AN7583 最高频从 1.2GHz 限制到 1.0GHz
+  - ondemand `up_threshold=85`、`sampling_down_factor=10`、`sampling_rate=100000`
+  - 关闭 CPU boost，启用 ignore_nice_load
+- 版本升到 **R13b**。
+
 ## R13a 变更（2026-12-15）
 
 - 新增 **XG-140G-MD** 固件：复用 XG-040G-MD 平台/DTS，镜像 metadata 同时支持 `nokia,xg-140g-md-ubi` 与 `nokia,xg-040g-md-ubi`。

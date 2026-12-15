@@ -1,0 +1,28 @@
+#!/bin/sh /etc/rc.common
+# 全机型 CPU 温度优化：AN7581/AN7583 默认最高 1.2GHz，限制到 1.0GHz；
+# ondemand 更保守地升频、更快降频，降低持续负载与待机发热。
+# 每次启动都生效，不依赖一次性 uci-defaults。
+START=90
+
+start() {
+	cap=1000000
+	for p in /sys/devices/system/cpu/cpufreq/policy*; do
+		[ -d "$p" ] || continue
+		max="$(cat "$p/cpuinfo_max_freq" 2>/dev/null)"
+		limit="$cap"
+		if [ -n "$max" ] && [ "$max" -lt "$limit" ]; then
+			limit="$max"
+		fi
+		echo ondemand > "$p/scaling_governor" 2>/dev/null
+		echo "$limit" > "$p/scaling_max_freq" 2>/dev/null
+		[ -w "$p/boost" ] && echo 0 > "$p/boost" 2>/dev/null
+	done
+
+	od=/sys/devices/system/cpu/cpufreq/ondemand
+	if [ -d "$od" ]; then
+		echo 85 > "$od/up_threshold" 2>/dev/null
+		echo 10 > "$od/sampling_down_factor" 2>/dev/null
+		echo 100000 > "$od/sampling_rate" 2>/dev/null
+		echo 1 > "$od/ignore_nice_load" 2>/dev/null
+	fi
+}
