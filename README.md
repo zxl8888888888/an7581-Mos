@@ -21,25 +21,15 @@
 | 个人版 | `P26` | MD/MF 专享，QModem 4G/5G 全功能 + 更多插件 |
 | 光猫版 | `O26` | 极简 PON 桥接，仅基础光猫功能 |
 
-## 本次构建内容（2026-11-24）
-
-- **代理换装 PassWall**：正式版 / 个人版同步从 PassWall2 换为 PassWall，内置 **Xray 核心**开箱即用（VLESS/VMess/Trojan/SS 全协议）；SingBox/SS-Rust/Haproxy 等多余内核已裁剪（单核省 ~30MB）
-- **默认时区 Asia/Shanghai**：开机即北京时间（CST-8），NTP 服务器为国内源（ntp.aliyun.com / ntp.tencent.com / cn.pool.ntp.org），LuCI 时区下拉可正常选择（zoneinfo-core/asia 已入包）——VMess/TLS 握手对时间敏感，已消除时间偏差故障点
-- **个人版新增五插件**：
-  - **iStore 应用商店**（linkease 官方，ipk/apk 双前端，界面中文，在线一键装插件）
-  - **LibreSpeed 测速**（本地 Go 后端，浏览器开箱即测）
-  - **ZeroTier 异地组网**（官方中文界面）
-  - **USB 打印机共享**（p910nd + kmod-usb-printer）
-  - **NFS 共享**（nfs-kernel-server 全家 + LuCI 中文界面）
 
 ## 全版本内置
 
-- **远程访问**：不集成 ddnsto（按用户要求移除，请用 WireGuard/Tailscale 等自建方案）
-- 常用插件全家桶：SmartDNS / 硬盘休眠 / UPnP / SQM 智能队列（全中文）
+- **远程访问**：不集成 ，请用自建方案
+- 常用插件：SmartDNS / UPnP / SQM 智能队列（全中文）
 - EIP93 硬件加密引擎 + cryptodev、**CPU AES 硬件加速（ARMv8 Crypto Extensions / NEON 位切片，仅 XG-040G-MF）**、CPU 超频（devmem 路径）、airoha NPU 界面
 - 概览页 CPU 频率 / 温度 / 编译时间全部正常显示（autocore + 直读内核节点）
 - 中文界面（luci-i18n-zh-cn）、Argon 主题、kmod-tcp-bbr、TCP/RPS 调优
-- 个人版另有：QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
+- QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
 
 ## 按需求移除（不回滚）
 
