@@ -186,4 +186,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "HG5382A / XG-040G-MF / MD 定制版 $(date +%Y%m%d-%H%M)" \
-            --notes "R13c（2026-12-15）：新增手机上报域名拦截组件 phone-report-block（内置 352 条 A 级清单）及 MYOS 右上角开关，打开自动部署 53/853 拦截并持久化，关闭自动删除规则/清单并恢复 dnsmasq 原设置；保留 R13b 的 XG-140G 显示修复、全机型 CPU 温度优化、XG-140G-MD/HG5585F-CT 支持、MYOS 资源精简、移除打赏/冠名/插件认证入口、HG5382A 无 QModem/打印服务器、OAF 887 特征库。机型：hg5382a / hg5585f-ct / xg-040g-mf / xg-040g-md / xg-140g-md。"
+            --notes "R13d（2026-12-16）：手机上报拦截改为圆角滑块开关（打开部署/关闭回滚），删除侧栏搜索设置，界面 MYOS/MYOS-NEW 统一改为 M-OS，左上角换苹果图标；保留 R13b/R13c 的 XG-140G 显示修复、CPU 温度优化、5 机型、MYOS 资源精简、OAF 887 特征库与 HG5382A 干净移除。"

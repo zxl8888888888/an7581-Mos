@@ -64,8 +64,8 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r13c(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "13c")
+    def test_revision_is_r13d(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "13d")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -73,7 +73,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R13c-", out)
+        self.assertIn("-R13d-", out)
 
     def test_new_models_are_in_build_matrix(self):
         workflow = (REPO / ".github/workflows/build.yml").read_text()
@@ -89,6 +89,24 @@ class ModelConfigTest(unittest.TestCase):
         self.assertIn("Nokia XG-140G-MD (UBI)", self.prepare)
         self.assertIn("an7581-nokia_xg-140g-md-ubi.dts", self.prepare)
         self.assertIn('DEVICE_DTS := an7581-nokia_xg-140g-md-ubi', self.prepare)
+
+    def test_m_os_branding_search_and_apple_icon(self):
+        root = REPO / "package/luci-theme-myos-new"
+        header = (root / "root/usr/share/ucode/luci/template/themes/myos-new/header.ut").read_text()
+        footer = (root / "root/usr/share/ucode/luci/template/themes/myos-new/footer.ut").read_text()
+        login = (root / "root/usr/share/ucode/luci/template/themes/myos-new/sysauth.ut").read_text()
+        shell = (root / "root/www/luci-static/myos-new/shell.js").read_text()
+        self.assertIn("<span>M-OS</span>", header)
+        self.assertIn("M-OS · LuCI", header)
+        self.assertIn("<span>M-OS</span>", footer)
+        self.assertIn("<span>M-OS</span>", login)
+        self.assertNotIn("MYOS-NEW", header + footer + login + shell)
+        self.assertNotIn("m-menu-search", header)
+        self.assertNotIn("#m-menu-search", shell)
+        self.assertNotIn("搜索设置", header)
+        brand = root / "root/www/luci-static/myos-new/brand.png"
+        self.assertTrue(brand.exists())
+        self.assertLess(brand.stat().st_size, 200_000)
 
     def test_phone_report_block_switch_is_integrated(self):
         seed = (REPO / "config/seed.config").read_text()

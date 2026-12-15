@@ -183,8 +183,8 @@
  document.querySelector('.m-home .m-nav-icon').replaceWith(icon('home'));
  function brandWizard(element){
   const brand=element.querySelector?.('.qsw-brand');if(!brand)return;
-  const logo=make('img');logo.src=L.media('brand.png');logo.alt='MYOS';
-  brand.replaceChildren(logo,make('span','','MYOS-NEW'));
+  const logo=make('img');logo.src=L.media('brand.png');logo.alt='M-OS';
+  brand.replaceChildren(logo,make('span','','M-OS'));
   const close=element.querySelector('.qsw-close');if(close)close.replaceChildren(icon('close'));
  }
  brandWizard(document.body);
@@ -245,11 +245,6 @@
    revealActiveTabs();
   }catch(error){nav.replaceChildren(make('p','m-error','导航载入失败，请刷新重试。'));}
  }
- document.querySelector('#m-menu-search').addEventListener('input',e=>{
-  const q=e.target.value.trim().toLowerCase();
-  nav.querySelectorAll('a').forEach(a=>a.hidden=!a.textContent.toLowerCase().includes(q));
-  [...nav.querySelectorAll('details')].reverse().forEach(d=>{resetFold(d);d.hidden=!!q&&![...d.querySelectorAll('a')].some(a=>!a.hidden);if(q&&!d.hidden)d.open=true;});
- });
  nav.addEventListener('click',e=>{if(e.target.closest('a')&&open)drawer(false,e.detail===0);});
  load();
 })();

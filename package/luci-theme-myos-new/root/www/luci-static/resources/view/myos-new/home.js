@@ -1352,7 +1352,7 @@ return view.extend({
   const body=[['名称','IP','MAC','接入','状态','SSID','信号 dBm','租约到期时间'],...rows.map(c=>[
    c.name,c.ip,c.mac,c.kind,c.state,c.ssid,c.signal,c.lease_expires===0?'无限期':c.lease_expires?new Date(c.lease_expires*1000).toISOString():''
   ])].map(r=>r.map(csvCell).join(',')).join('\r\n');
-  const blob=new Blob(['\ufeff'+body],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=E('a',{href:url,download:'MYOS-clients-'+new Date().toISOString().slice(0,10)+'.csv'});
+  const blob=new Blob(['\ufeff'+body],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=E('a',{href:url,download:'M-OS-clients-'+new Date().toISOString().slice(0,10)+'.csv'});
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
   this.clientCopyStatus.textContent='已导出当前筛选结果，共 '+rows.length+' 条记录。';
  },
@@ -1392,7 +1392,7 @@ return view.extend({
    ['固件版本',d.board.release?.version,true],['系统型号',d.board.model],['运行时间',duration(d.system.uptime)],
    ['内核',d.board.kernel],['架构',d.board.release?.target],['主机名',d.board.hostname],['设备 MAC',d.mac],
    ['系统时间',d.system.localtime?new Date(d.system.localtime*1000).toISOString().slice(0,19).replace('T',' '):null,true],
-   ['主题',d.theme_version?'MYOS-NEW '+d.theme_version:'MYOS-NEW',true]
+   ['主题',d.theme_version?'M-OS '+d.theme_version:'M-OS',true]
   ].map(row=>node('div',row[2]?'wide':'',[node('dt','',row[0]),node('dd','',text(row[1]))]))),link('系统设置','admin/system/system')));
  }
 });
