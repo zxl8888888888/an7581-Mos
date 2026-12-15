@@ -834,6 +834,30 @@ echo "openssl hash: $(sha256sum dl/openssl-3.5.9.tar.gz | cut -d' ' -f1)"
 endg
 
 # ---------------------------------------------------------------
+# XG-140G-MD：与 XG-040G-MD 同主板/同 DTS，仅增加 2.5G WAN 与电话口；
+# pbs05/ponwrt 尚未提供独立 profile。这里在源码树生成兼容 profile，
+# 镜像 metadata 支持 nokia,xg-140g-md-ubi 与 040g 两个 board_name。
+if [ "$MODEL" = "xg-140g-md" ]; then
+  MK140="target/linux/airoha/image/an7581.mk"
+  [ -f "$MK140" ] || { echo "::error::缺少 AN7581 image 定义: $MK140"; exit 1; }
+  if ! grep -q '^define Device/nokia_xg-140g-md-ubi$' "$MK140"; then
+    cat >> "$MK140" <<'XG140'
+define Device/nokia_xg-140g-md-ubi
+  $(call Device/nokia_xg-040g-md-common)
+  DEVICE_MODEL := XG-140G-MD
+  DEVICE_VARIANT := (UBI)
+  DEVICE_DTS := an7581-nokia_xg-040g-md-ubi
+  SUPPORTED_DEVICES += nokia,xg-140g-md-ubi nokia,xg-040g-md-ubi nokia,xg-040g-md-ubi-usb-sfp
+  $(call Device/nokia_xg-040g-md-ubi-images)
+endef
+TARGET_DEVICES += nokia_xg-140g-md-ubi
+XG140
+  fi
+  grep -q '^define Device/nokia_xg-140g-md-ubi$' "$MK140" || {
+    echo "::error::XG-140G-MD profile 生成失败"; exit 1; }
+  echo "XG-140G-MD 兼容 profile 已生成（复用 040G-MD DTS）"
+fi
+
 # 6) .config
 # ---------------------------------------------------------------
 group "生成 .config ($SUBTARGET / $PROFILE)"
@@ -988,30 +1012,6 @@ for dev in nokia,xg-040g-mf nokia,xg-040g-mf-ubi; do
 done
 echo "supported_devices 补全完成（AN7581 +8 / AN7583 +2）"
 endg
-
-# XG-140G-MD：与 XG-040G-MD 同主板/同 DTS，仅增加 2.5G WAN 与电话口；
-# pbs05/ponwrt 尚未提供独立 profile。这里在源码树生成兼容 profile，
-# 镜像 metadata 支持 nokia,xg-140g-md-ubi 与 040g 两个 board_name。
-if [ "$MODEL" = "xg-140g-md" ]; then
-  MK140="target/linux/airoha/image/an7581.mk"
-  [ -f "$MK140" ] || { echo "::error::缺少 AN7581 image 定义: $MK140"; exit 1; }
-  if ! grep -q '^define Device/nokia_xg-140g-md-ubi$' "$MK140"; then
-    cat >> "$MK140" <<'XG140'
-define Device/nokia_xg-140g-md-ubi
-  $(call Device/nokia_xg-040g-md-common)
-  DEVICE_MODEL := XG-140G-MD
-  DEVICE_VARIANT := (UBI)
-  DEVICE_DTS := an7581-nokia_xg-040g-md-ubi
-  SUPPORTED_DEVICES += nokia,xg-140g-md-ubi nokia,xg-040g-md-ubi nokia,xg-040g-md-ubi-usb-sfp
-  $(call Device/nokia_xg-040g-md-ubi-images)
-endef
-TARGET_DEVICES += nokia_xg-140g-md-ubi
-XG140
-  fi
-  grep -q '^define Device/nokia_xg-140g-md-ubi$' "$MK140" || {
-    echo "::error::XG-140G-MD profile 生成失败"; exit 1; }
-  echo "XG-140G-MD 兼容 profile 已生成（复用 040G-MD DTS）"
-fi
 
 # 严格校验：用户要求的包必须全部入选
 REQUIRED_MODEL_PKGS=""
