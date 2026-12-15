@@ -186,4 +186,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "HG5382A / XG-040G-MF / MD 定制版 $(date +%Y%m%d-%H%M)" \
-            --notes "R13d（2026-12-16）：手机上报拦截改为圆角滑块开关（打开部署/关闭回滚），删除侧栏搜索设置，界面 MYOS/MYOS-NEW 统一改为 M-OS，左上角换苹果图标；保留 R13b/R13c 的 XG-140G 显示修复、CPU 温度优化、5 机型、MYOS 资源精简、OAF 887 特征库与 HG5382A 干净移除。"
+            --notes "R15（2026-12-16）：修复浏览器缓存导致左侧导航栏/首页菜单打不开（shell 改名 app-shell.js）；修复登录页/顶栏苹果图标缓存；删除手机上报拦截功能（phone-report-block 包、右上角开关、后台脚本与接口全部移除）；保留 M-OS 品牌、移除搜索设置、CPU 温度优化、XG-140G 显示修复、5 机型与 OAF 887 特征库。"

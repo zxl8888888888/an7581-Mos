@@ -64,8 +64,8 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r13d(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "13d")
+    def test_revision_is_r15(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "15")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -73,7 +73,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R13d-", out)
+        self.assertIn("-R15-", out)
 
     def test_new_models_are_in_build_matrix(self):
         workflow = (REPO / ".github/workflows/build.yml").read_text()
@@ -95,7 +95,7 @@ class ModelConfigTest(unittest.TestCase):
         header = (root / "root/usr/share/ucode/luci/template/themes/myos-new/header.ut").read_text()
         footer = (root / "root/usr/share/ucode/luci/template/themes/myos-new/footer.ut").read_text()
         login = (root / "root/usr/share/ucode/luci/template/themes/myos-new/sysauth.ut").read_text()
-        shell = (root / "root/www/luci-static/myos-new/shell.js").read_text()
+        shell = (root / "root/www/luci-static/myos-new/app-shell.js").read_text()
         self.assertIn("<span>M-OS</span>", header)
         self.assertIn("M-OS · LuCI", header)
         self.assertIn("<span>M-OS</span>", footer)
@@ -108,22 +108,24 @@ class ModelConfigTest(unittest.TestCase):
         self.assertTrue(brand.exists())
         self.assertLess(brand.stat().st_size, 200_000)
 
-    def test_phone_report_block_switch_is_integrated(self):
-        seed = (REPO / "config/seed.config").read_text()
-        self.assertIn("CONFIG_PACKAGE_phone-report-block=y", seed)
-        self.assertIn("phone-report-block", self.prepare)
+    def test_r15_nav_cache_icon_and_phone_block_removed(self):
         root = REPO / "package/luci-theme-myos-new"
         header = (root / "root/usr/share/ucode/luci/template/themes/myos-new/header.ut").read_text()
         footer = (root / "root/usr/share/ucode/luci/template/themes/myos-new/footer.ut").read_text()
+        login = (root / "root/usr/share/ucode/luci/template/themes/myos-new/sysauth.ut").read_text()
         controller = (root / "root/usr/lib/lua/luci/controller/myos_new.lua").read_text()
-        self.assertIn('id="m-phone-block"', header)
-        self.assertIn("phone-block.js", footer)
-        self.assertIn('"phone_block_set"', controller)
-        script = REPO / "package/phone-report-block/files/phone-report-block.sh"
-        self.assertTrue(script.exists())
-        self.assertIn("uninstall_block", script.read_text())
-        self.assertGreaterEqual(
-            (REPO / "package/phone-report-block/files/bufanche.conf").read_text().count("address=/"), 300)
+        self.assertIn("app-shell.js?v=20261216-r15", footer)
+        self.assertNotIn("shell.js?v=20261112", footer)
+        self.assertTrue((root / "root/www/luci-static/myos-new/app-shell.js").exists())
+        self.assertFalse((root / "root/www/luci-static/myos-new/shell.js").exists())
+        self.assertIn("brand.png?v=20261216-r15", header)
+        self.assertIn("brand.png?v=20261216-r15", login)
+        self.assertNotIn("m-phone-block", header)
+        self.assertNotIn("phone-block.js", footer)
+        self.assertNotIn("phone_block", controller)
+        self.assertNotIn("phone-report-block", (REPO / "config/seed.config").read_text())
+        self.assertFalse((REPO / "package/phone-report-block").exists())
+        self.assertFalse((root / "root/www/luci-static/myos-new/phone-block.js").exists())
 
     def test_all_models_cpu_thermal_tuning(self):
         init = REPO / "config/overlay/etc/init.d/cpu-thermal-tuning"

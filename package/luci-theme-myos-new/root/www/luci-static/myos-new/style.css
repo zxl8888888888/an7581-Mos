@@ -80,16 +80,6 @@ small,.m-muted{color:var(--m-muted)}.m-error{color:#d43535}
 .m-toolbar>div{display:flex;align-items:center;gap:12px}.m-toolbar #m-page-title{font-size:.84rem;font-weight:600}.m-toolbar-actions{font-size:.75rem}
 .m-icon-button{display:inline-grid;place-items:center;width:34px;height:34px;background:var(--m-surface);border:1px solid var(--m-line);color:var(--m-text);border-radius:50%;cursor:pointer;font-size:17px}
 .m-mobile-toggle{display:none}.m-hostname{color:var(--m-muted);margin-right:4px}
-.m-phone-block{display:inline-flex;align-items:center;gap:8px;color:var(--m-muted);cursor:pointer;margin-right:6px;font-size:.75rem;font-weight:500;white-space:nowrap;user-select:none}
-.m-phone-block input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;appearance:none!important;-webkit-appearance:none!important}
-.m-phone-slider{position:relative;flex:0 0 auto;width:44px;height:24px;border-radius:999px;background:var(--m-line);border:1px solid color-mix(in srgb,var(--m-muted) 28%,var(--m-line));box-shadow:inset 0 1px 2px #0002;transition:background .2s ease,border-color .2s ease}
-.m-phone-slider::before{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s cubic-bezier(.2,.8,.2,1),background .2s ease}
-.m-phone-block input:checked + .m-phone-slider{background:var(--m-blue);border-color:var(--m-blue);box-shadow:inset 0 1px 2px #0002,0 0 0 3px color-mix(in srgb,var(--m-blue) 18%,transparent)}
-.m-phone-block input:checked + .m-phone-slider::before{transform:translateX(20px);background:#fff}
-.m-phone-block input:focus-visible + .m-phone-slider{outline:2px solid var(--m-blue);outline-offset:2px}
-.m-phone-block.on{color:var(--m-text)}
-.m-phone-block.busy{opacity:.55;pointer-events:none}
-@media(max-width:760px){.m-phone-block-text{display:none}.m-phone-block{margin-right:2px}}
 #maincontent{max-width:1760px;margin:0 auto;padding:22px 32px 32px;min-width:0}
 .m-footer{max-width:1760px;margin:0 auto;padding:0 32px 22px;display:flex;justify-content:space-between;color:var(--m-muted);font-size:.67rem}
 .m-skip{position:fixed;top:-80px;z-index:1000;background:var(--m-surface);padding:10px}.m-skip:focus{top:0}

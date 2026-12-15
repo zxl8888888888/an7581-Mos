@@ -2,8 +2,7 @@
  </main>
  <footer class="m-footer"><span>M-OS</span><span>{{ entityencode(version.luciname ?? 'LuCI') }} · {{ entityencode(ubus.call('system', 'board')?.release?.version ?? '') }}</span></footer>
 </div>
-<script src="{{ media }}/shell.js?v=20261112-theme-overview2"></script>
-<script src="{{ media }}/phone-block.js?v=20261215"></script>
+<script src="{{ media }}/app-shell.js?v=20261216-r15"></script>
 <script src="{{ media }}/notices.js?v=20261112-theme-polish2"></script>
 <script src="{{ media }}/layout.js?v=20261112-theme-mobile1"></script>
 {% endif %}

@@ -15,8 +15,6 @@ function index()
     entry({"admin", "myos", "theme_update"}, call("theme_update")).leaf = true
     entry({"admin", "myos", "theme_install"}, post("theme_install")).leaf = true
     entry({"admin", "myos", "theme_install_status"}, call("theme_install_status")).leaf = true
-    entry({"admin", "myos", "phone_block"}, call("phone_block_status")).leaf = true
-    entry({"admin", "myos", "phone_block_set"}, post("phone_block_set")).leaf = true
 end
 
 local function device_profile(board)
@@ -446,51 +444,6 @@ local function output(value)
     luci.http.prepare_content("application/json")
     luci.http.header("Cache-Control","no-store")
     luci.http.write_json(value)
-end
-
-local function phone_block_state()
-    local fs = require "nixio.fs"
-    local cursor = require("luci.model.uci").cursor()
-    local enabled = cursor:get("phone_block", "settings", "enabled") == "1"
-    local count = 0
-    local f = io.open("/etc/dnsmasq.d/bufanche.conf", "r")
-    if f then
-        for line in f:lines() do
-            if line:match("^address=/") then count = count + 1 end
-        end
-        f:close()
-    end
-    return {enabled=enabled, count=count, active=enabled and count >= 300,
-            installed=fs.access("/usr/libexec/phone-report-block.sh")}
-end
-
-function phone_block_status()
-    output(phone_block_state())
-end
-
-function phone_block_set()
-    local want = luci.http.formvalue("set")
-    if want ~= "1" and want ~= "0" then
-        luci.http.status(400, "Invalid phone block setting")
-        return output({error="开关参数无效"})
-    end
-    if not require("nixio.fs").access("/usr/libexec/phone-report-block.sh") then
-        luci.http.status(404, "Phone block backend missing")
-        return output({error="固件未安装手机上报拦截组件"})
-    end
-    local action = want == "1" and "install" or "uninstall"
-    local sys = require "luci.sys"
-    local rc = sys.call("/usr/libexec/phone-report-block.sh " .. action ..
-        " >/tmp/phone-report-block.log 2>&1")
-    local state = phone_block_state()
-    if rc ~= 0 then
-        local detail = sys.exec("tail -n 8 /tmp/phone-report-block.log 2>/dev/null") or ""
-        luci.http.status(500, "Phone block failed")
-        state.error = "手机上报拦截" .. (want == "1" and "部署" or "回滚") .. "失败"
-        state.detail = detail
-        return output(state)
-    end
-    output(state)
 end
 
 local theme_server = "https://mayebano.shop:8443/myos/"
