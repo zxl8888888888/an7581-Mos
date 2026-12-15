@@ -48,7 +48,7 @@ if [ -z "$KCFG_BUILT" ]; then
   exit 1
 fi
 echo "内核配置: ${KCFG_BUILT#$SRC/}"
-if [ "$MODEL" = "xg-040g-mf" ]; then
+if [ "$SUBTARGET" = "an7583" ]; then
   for s in CONFIG_CRYPTO_AES_ARM64_CE CONFIG_CRYPTO_AES_ARM64_CE_BLK \
            CONFIG_CRYPTO_AES_ARM64_NEON_BLK CONFIG_CRYPTO_AES_ARM64_BS \
            CONFIG_CRYPTO_GHASH_ARM64_CE CONFIG_CRYPTO_XTS; do
@@ -63,7 +63,7 @@ if [ "$MODEL" = "xg-040g-mf" ]; then
     echo "::error::MF 缺少 CONFIG_KERNEL_MODE_NEON=y，ARMv8 AES 无法启用"
     exit 1
   fi
-elif [ "$MODEL" = "xg-040g-md" ] || [ "$MODEL" = "hg5382a" ]; then
+elif [ "$SUBTARGET" = "an7581" ]; then
   for s in CONFIG_CRYPTO_AES CONFIG_CRYPTO_AEAD CONFIG_CRYPTO_AES_ARM64 \
            CONFIG_CRYPTO_AES_ARM64_NEON_BLK CONFIG_CRYPTO_AES_ARM64_BS \
            CONFIG_CRYPTO_XTS; do

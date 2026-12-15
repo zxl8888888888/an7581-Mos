@@ -64,8 +64,31 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r13(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "13")
+    def test_revision_is_r13a(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "13a")
+
+    def test_r13a_firmware_name_preserves_suffix(self):
+        import subprocess
+        out = subprocess.check_output(
+            ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
+            cwd=REPO, text=True,
+        ).strip()
+        self.assertIn("-R13a-", out)
+
+    def test_new_models_are_in_build_matrix(self):
+        workflow = (REPO / ".github/workflows/build.yml").read_text()
+        for model, profile in (
+            ("xg-140g-md", "nokia_xg-140g-md-ubi"),
+            ("hg5585f-ct", "fiberhome_hg5585f-ct"),
+        ):
+            self.assertIn(f"- model: {model}", workflow)
+            self.assertIn(f"profile: {profile}", workflow)
+        self.assertIn("nokia_xg-140g-md-ubi", self.prepare)
+
+    def test_myos_new_unused_assets_trimmed(self):
+        root = REPO / "package/luci-theme-myos-new"
+        self.assertFalse((root / "root/www/luci-static/myos-new/products").exists())
+        self.assertFalse((root / "root/www/luci-static/myos-new/media").exists())
 
     def test_myos_new_donation_and_unlock_removed(self):
         root = REPO / "package/luci-theme-myos-new"

@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-theme-myos-new
 PKG_VERSION:=1.2.3
-PKG_RELEASE:=7
+PKG_RELEASE:=8
 PKG_LICENSE:=Apache-2.0
 PKGARCH:=all
 
@@ -39,13 +39,9 @@ define Package/luci-theme-myos-new/install
 	$(INSTALL_DIR) $(1) $(1)/etc $(1)/usr $(1)/usr/lib $(1)/usr/lib/lua $(1)/usr/lib/lua/luci
 	$(INSTALL_DIR) $(1)/usr/share $(1)/usr/share/ucode $(1)/usr/share/ucode/luci $(1)/usr/share/ucode/luci/template $(1)/usr/share/ucode/luci/template/themes
 	$(INSTALL_DIR) $(1)/www $(1)/www/luci-static $(1)/www/luci-static/myos-new $(1)/www/luci-static/resources $(1)/www/luci-static/resources/view
-	$(INSTALL_DIR) $(1)/www/luci-static/myos-new/products
 	$(INSTALL_DATA) ./root/www/luci-static/myos-new/*.css $(1)/www/luci-static/myos-new/
 	$(INSTALL_DATA) ./root/www/luci-static/myos-new/*.js $(1)/www/luci-static/myos-new/
 	$(INSTALL_DATA) ./root/www/luci-static/myos-new/*.png $(1)/www/luci-static/myos-new/
-	$(INSTALL_DATA) ./root/www/luci-static/myos-new/products/* $(1)/www/luci-static/myos-new/products/
-	$(INSTALL_DIR) $(1)/www/luci-static/myos-new/media
-	$(INSTALL_DATA) ./root/www/luci-static/myos-new/media/*.mp4 $(1)/www/luci-static/myos-new/media/
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/myos-new
 	$(INSTALL_DATA) ./root/www/luci-static/resources/view/myos-new/home.js $(1)/www/luci-static/resources/view/myos-new/
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/icons

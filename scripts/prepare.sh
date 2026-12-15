@@ -18,7 +18,7 @@ case "$SUBTARGET" in
   *) echo "::error::不支持的 Airoha 子目标: ${SUBTARGET}"; exit 1 ;;
 esac
 case "$MODEL:$SUBTARGET" in
-  hg5585f-ct:an7581|hg5585f-cu:an7581|xg-040g-md:an7581|xg-040g-mf:an7583|hg5382a:an7581|h3c_hm2004-du:an7581) ;;
+  hg5585f-ct:an7581|hg5585f-cu:an7581|xg-040g-md:an7581|xg-140g-md:an7581|xg-040g-mf:an7583|hg5382a:an7581|h3c_hm2004-du:an7581) ;;
   *) echo "::error::机型与 Airoha 子目标不匹配: ${MODEL} / ${SUBTARGET}"; exit 1 ;;
 esac
 
@@ -95,7 +95,7 @@ set_kconfig(){
     echo "$2" >> "$KCFG"
   fi
 }
-if [ "$MODEL" = "xg-040g-mf" ]; then
+if [ "$SUBTARGET" = "an7583" ]; then
   # AN7583: ARMv8 Crypto Extensions 硬件路径 + NEON 软件回退 + XTS 模式。
   for s in CONFIG_CRYPTO_AES_ARM64 CONFIG_CRYPTO_AES_ARM64_BS            CONFIG_CRYPTO_AES_ARM64_CE CONFIG_CRYPTO_AES_ARM64_CE_BLK            CONFIG_CRYPTO_AES_ARM64_CE_CCM CONFIG_CRYPTO_AES_ARM64_NEON_BLK            CONFIG_CRYPTO_GHASH_ARM64_CE CONFIG_CRYPTO_SHA1_ARM64_CE            CONFIG_CRYPTO_SHA256_ARM64 CONFIG_CRYPTO_SHA2_ARM64_CE            CONFIG_CRYPTO_SHA512_ARM64 CONFIG_CRYPTO_XTS; do
     set_kconfig "$s" "${s}=y"
@@ -104,7 +104,7 @@ if [ "$MODEL" = "xg-040g-mf" ]; then
     grep -qE "^${s}=y$" "$KCFG" || { echo "::error::内核配置未写入 ${s}"; exit 1; }
   done
   echo "MF：ARMv8 Crypto Extensions + NEON 回退 AES 加速已启用"
-elif [ "$MODEL" = "xg-040g-md" ] || [ "$MODEL" = "hg5382a" ]; then
+elif [ "$SUBTARGET" = "an7581" ]; then
   # AN7581: Cortex-A53 有 NEON，但没有 ARMv8 AES Crypto Extensions。
   # 启用 arm64 AES/NEON/BS（比通用 C 快，且 AN7581 可执行），关闭 CE 指令路径。
   for s in CONFIG_CRYPTO_AES CONFIG_CRYPTO_AEAD CONFIG_CRYPTO_AEAD2            CONFIG_CRYPTO_CTR CONFIG_CRYPTO_CCM CONFIG_CRYPTO_GCM            CONFIG_CRYPTO_GHASH CONFIG_CRYPTO_AES_ARM64            CONFIG_CRYPTO_AES_ARM64_NEON_BLK CONFIG_CRYPTO_AES_ARM64_BS            CONFIG_CRYPTO_XTS; do
@@ -988,6 +988,30 @@ for dev in nokia,xg-040g-mf nokia,xg-040g-mf-ubi; do
 done
 echo "supported_devices 补全完成（AN7581 +8 / AN7583 +2）"
 endg
+
+# XG-140G-MD：与 XG-040G-MD 同主板/同 DTS，仅增加 2.5G WAN 与电话口；
+# pbs05/ponwrt 尚未提供独立 profile。这里在源码树生成兼容 profile，
+# 镜像 metadata 支持 nokia,xg-140g-md-ubi 与 040g 两个 board_name。
+if [ "$MODEL" = "xg-140g-md" ]; then
+  MK140="target/linux/airoha/image/an7581.mk"
+  [ -f "$MK140" ] || { echo "::error::缺少 AN7581 image 定义: $MK140"; exit 1; }
+  if ! grep -q '^define Device/nokia_xg-140g-md-ubi$' "$MK140"; then
+    cat >> "$MK140" <<'XG140'
+define Device/nokia_xg-140g-md-ubi
+  $(call Device/nokia_xg-040g-md-common)
+  DEVICE_MODEL := XG-140G-MD
+  DEVICE_VARIANT := (UBI)
+  DEVICE_DTS := an7581-nokia_xg-040g-md-ubi
+  SUPPORTED_DEVICES += nokia,xg-140g-md-ubi nokia,xg-040g-md-ubi nokia,xg-040g-md-ubi-usb-sfp
+  $(call Device/nokia_xg-040g-md-ubi-images)
+endef
+TARGET_DEVICES += nokia_xg-140g-md-ubi
+XG140
+  fi
+  grep -q '^define Device/nokia_xg-140g-md-ubi$' "$MK140" || {
+    echo "::error::XG-140G-MD profile 生成失败"; exit 1; }
+  echo "XG-140G-MD 兼容 profile 已生成（复用 040G-MD DTS）"
+fi
 
 # 严格校验：用户要求的包必须全部入选
 REQUIRED_MODEL_PKGS=""
