@@ -186,4 +186,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "HG5382A / XG-040G-MF / MD 定制版 $(date +%Y%m%d-%H%M)" \
-            --notes "R13b（2026-12-15）：修复 XG-140G-MD 显示为 XG-040G-MD（独立 DTS model=140G，board_name 仍兼容 040G）；全机型 CPU 温度优化（最高 1.0GHz、ondemand 85/降频因子10/100ms、关闭 boost）；新增 XG-140G-MD 与 HG5585F-CT；MYOS 主题精简未使用图片/视频与 512px 品牌图；移除打赏/冠名及 8 次点击插件认证入口；HG5382A 不含 QModem/打印服务器；AN7581 软件 AES、MF 硬件 AES；OAF 887 特征库。机型：hg5382a / hg5585f-ct / xg-040g-mf / xg-040g-md / xg-140g-md。"
+            --notes "R13c（2026-12-15）：新增手机上报域名拦截组件 phone-report-block（内置 352 条 A 级清单）及 MYOS 右上角开关，打开自动部署 53/853 拦截并持久化，关闭自动删除规则/清单并恢复 dnsmasq 原设置；保留 R13b 的 XG-140G 显示修复、全机型 CPU 温度优化、XG-140G-MD/HG5585F-CT 支持、MYOS 资源精简、移除打赏/冠名/插件认证入口、HG5382A 无 QModem/打印服务器、OAF 887 特征库。机型：hg5382a / hg5585f-ct / xg-040g-mf / xg-040g-md / xg-140g-md。"

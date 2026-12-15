@@ -64,8 +64,8 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r13b(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "13b")
+    def test_revision_is_r13c(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "13c")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -73,7 +73,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R13b-", out)
+        self.assertIn("-R13c-", out)
 
     def test_new_models_are_in_build_matrix(self):
         workflow = (REPO / ".github/workflows/build.yml").read_text()
@@ -89,6 +89,23 @@ class ModelConfigTest(unittest.TestCase):
         self.assertIn("Nokia XG-140G-MD (UBI)", self.prepare)
         self.assertIn("an7581-nokia_xg-140g-md-ubi.dts", self.prepare)
         self.assertIn('DEVICE_DTS := an7581-nokia_xg-140g-md-ubi', self.prepare)
+
+    def test_phone_report_block_switch_is_integrated(self):
+        seed = (REPO / "config/seed.config").read_text()
+        self.assertIn("CONFIG_PACKAGE_phone-report-block=y", seed)
+        self.assertIn("phone-report-block", self.prepare)
+        root = REPO / "package/luci-theme-myos-new"
+        header = (root / "root/usr/share/ucode/luci/template/themes/myos-new/header.ut").read_text()
+        footer = (root / "root/usr/share/ucode/luci/template/themes/myos-new/footer.ut").read_text()
+        controller = (root / "root/usr/lib/lua/luci/controller/myos_new.lua").read_text()
+        self.assertIn('id="m-phone-block"', header)
+        self.assertIn("phone-block.js", footer)
+        self.assertIn('"phone_block_set"', controller)
+        script = REPO / "package/phone-report-block/files/phone-report-block.sh"
+        self.assertTrue(script.exists())
+        self.assertIn("uninstall_block", script.read_text())
+        self.assertGreaterEqual(
+            (REPO / "package/phone-report-block/files/bufanche.conf").read_text().count("address=/"), 300)
 
     def test_all_models_cpu_thermal_tuning(self):
         init = REPO / "config/overlay/etc/init.d/cpu-thermal-tuning"

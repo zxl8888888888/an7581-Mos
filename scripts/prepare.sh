@@ -167,7 +167,7 @@ if find "$SRC/package/feeds" -maxdepth 4 \
   echo "::error::feed 中仍有旧 OAF 包（appfilter/open-app-filter/luci-app-oaf）"; exit 1
 fi
 
-for p in OpenAppFilter oaf-feature luci-theme-myos-new; do
+for p in OpenAppFilter oaf-feature luci-theme-myos-new phone-report-block; do
   [ -d "$REPO/package/$p" ] || { echo "::error::仓库缺少 package/$p"; exit 1; }
   rm -rf "$SRC/package/$p"
   cp -a "$REPO/package/$p" "$SRC/package/$p"
@@ -179,6 +179,11 @@ grep -q '^PKG_RELEASE:=10$' "$SRC/package/OpenAppFilter/open-app-filter/Makefile
   echo "::error::本地 appfilter 不是 r10"; exit 1; }
 [ -f "$SRC/package/luci-theme-myos-new/Makefile" ] || {
   echo "::error::MYOS-NEW 主题源码未复制完整"; exit 1; }
+[ -f "$SRC/package/phone-report-block/Makefile" ] || {
+  echo "::error::phone-report-block 包未复制完整"; exit 1; }
+PHONE_LIST_COUNT="$(grep -c '^address=/' "$SRC/package/phone-report-block/files/bufanche.conf" 2>/dev/null || true)"
+[ "${PHONE_LIST_COUNT:-0}" -ge 300 ] || {
+  echo "::error::内置手机拦截清单少于 300 条"; exit 1; }
 [ -f "$SRC/package/OpenAppFilter/oaf/src/fwx_client.c" ] || {
   echo "::error::OAF 内核源码未复制完整"; exit 1; }
 grep -q 'fwx_is_lan_dev' "$SRC/package/OpenAppFilter/oaf/src/fwx_client.c" || {
