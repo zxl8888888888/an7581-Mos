@@ -29,6 +29,9 @@ group "克隆 pbs05/ponwrt (master)"
 git clone --depth 1 https://github.com/pbs05/ponwrt.git "$SRC"
 cd "$SRC"
 
+# R16 版本标识：镜像版本从 SNAPSHOT 改为 M-OS R<REVISION>
+bash "$REPO/scripts/patch-version.sh" "$SRC" "$REPO"
+
 # 出厂默认 LAN IP 写进配置生成器（不使用 uci-defaults）：
 #   config_generate 生成固件自带的 /etc/config/network 默认值，新装/重置后
 #   LAN 直接就是 192.168.2.1；保留配置升级时 sysupgrade 回写用户的
@@ -564,68 +567,11 @@ nobody:*:0:0:99999:7:::
 ntp:*:0:0:99999:7:::
 SHADOW
 
-# 3.25 调优三件套（与正式版同款，体积近零）：BBR 由 kmod-tcp-bbr 包自带
-#     sysctl 落地；这里补 RPS 多核分发 + TCP/conntrack 代理调优 + DNS 缓存。
-mkdir -p "$OVL/etc/sysctl.d" "$OVL/etc/hotplug.d/net"
-cat > "$OVL/etc/sysctl.d/90-rps.conf" <<'SYSCTL'
-# RFS：全局 socket 流哈希表项数（每流 4096 由热插拔脚本分配）
-net.core.rps_sock_flow_entries = 32768
-SYSCTL
+# 3.25 R16 统一调优（与正式版同款，体积近零）：BBR 由 kmod-tcp-bbr 包自带
+#      sysctl 落地；install-tuning.sh 安装 CPU 温控/温控守护 + RPS/RFS/XPS
+#      + NAPI/conntrack/TCP 调优 + PPE bind_rate，并补齐 /etc/rc.d 自启软链。
+bash "$REPO/scripts/install-tuning.sh" "$OVL" "$REPO"
 
-cat > "$OVL/etc/hotplug.d/net/20-rps" <<'RPS'
-#!/bin/sh
-# 网卡上线时把 RX 软中断分散到 CPU1-3（4 核取掩码 e，CPU0 留给硬中断）
-[ "$ACTION" = "add" ] || exit 0
-[ -n "$INTERFACE" ] || exit 0
-[ -d "/sys/class/net/$INTERFACE/queues" ] || exit 0
-case "$INTERFACE" in
-  lo|sit*|ip6tnl*|tun*|tap*|wg*|br-*|docker*|veth*) exit 0 ;;
-esac
-for q in /sys/class/net/"$INTERFACE"/queues/rx-*/rps_cpus; do
-  [ -w "$q" ] && echo e > "$q" 2>/dev/null
-done
-for q in /sys/class/net/"$INTERFACE"/queues/rx-*/rps_flow_cnt; do
-  [ -w "$q" ] && echo 4096 > "$q" 2>/dev/null
-done
-exit 0
-RPS
-chmod +x "$OVL/etc/hotplug.d/net/20-rps"
-
-cat > "$OVL/etc/sysctl.d/91-proxy-tuning.conf" <<'PROXYTUNE'
-# TCP/UDP 缓冲上限 16MB：tcp_rmem/wmem 第三列是内核自动调优上限
-net.core.rmem_max = 16777216
-net.core.wmem_max = 16777216
-net.ipv4.tcp_rmem = 4096 131072 16777216
-net.ipv4.tcp_wmem = 4096 65536 16777216
-# conntrack：代理 UDP/QUIC 海量短连接
-net.netfilter.nf_conntrack_max = 65536
-# 收包队列长度：高并发突发流量防丢包（默认 1000 太小，社区实测 8192 稳）
-net.core.netdev_max_backlog = 8192
-PROXYTUNE
-
-# 3.6b PPE 硬件加速调优：bind_rate 默认 30（同一条流连续 30 个包才触发
-#     硬件绑定），大量短连接/高并发下流还没绑定就结束了，硬件加速吃不满。
-#     上游 928 补丁已暴露 /sys/kernel/debug/ppe/bind_rate 可读写接口，
-#     社区结合 64K 表盘实测推荐 2（UDP 老化延长由驱动侧处理）。
-#     用 procd init（START=99）确保 debugfs 挂载且 PPE 初始化完成后写入。
-mkdir -p "$OVL/etc/init.d"
-cat > "$OVL/etc/init.d/ppe-tune" <<'PPETUNE'
-#!/bin/sh /etc/rc.common
-# PPE bind_rate 调优：30 -> 2，让短连接尽快进入硬件加速
-START=99
-
-start() {
-	if [ -d /sys/kernel/debug/ppe ]; then
-		echo 2 > /sys/kernel/debug/ppe/bind_rate
-	fi
-}
-PPETUNE
-chmod 0755 "$OVL/etc/init.d/ppe-tune"
-
-grep -q "netdev_max_backlog = 8192" "$OVL/etc/sysctl.d/91-proxy-tuning.conf" || {
-  echo "::error::sysctl netdev_max_backlog 校验失败"; exit 1; }
-[ -x "$OVL/etc/init.d/ppe-tune" ] || {
-  echo "::error::ppe-tune init 脚本缺失或不可执行"; exit 1; }
 python3 -m json.tool "$OVL/usr/share/rpcd/acl.d/pon-status.json" >/dev/null 2>&1 || {
   echo "::error::pon-status.json ACL 语法错误"; exit 1; }
 grep -q "/sys/kernel/debug/ppe" "$OVL/usr/share/rpcd/acl.d/pon-status.json" || {

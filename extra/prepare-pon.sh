@@ -29,6 +29,9 @@ group "克隆 pbs05/ponwrt (master)"
 git clone --depth 1 https://github.com/pbs05/ponwrt.git "$SRC"
 cd "$SRC"
 
+# R16 版本标识：镜像版本从 SNAPSHOT 改为 M-OS R<REVISION>
+bash "$REPO/scripts/patch-version.sh" "$SRC" "$REPO"
+
 # 编译缓存：dl 与 ccache 放到源码树之外，由 Actions cache 跨构建复用
 mkdir -p "$REPO/cache/dl" "$REPO/cache/ccache"
 [ -e "$SRC/dl" ] || ln -s "$REPO/cache/dl" "$SRC/dl"
@@ -307,42 +310,10 @@ nobody:*:0:0:99999:7:::
 ntp:*:0:0:99999:7:::
 SHADOW
 
-# 3.25 网络加速三件（体积近零纯配置）：BBR 由 kmod-tcp-bbr 包自带
-#      sysctl 落地；这里补 RPS 多核分发 + TCP/conntrack 调优 + DNS 缓存。
-mkdir -p "$OVL/etc/sysctl.d" "$OVL/etc/hotplug.d/net"
-cat > "$OVL/etc/sysctl.d/90-rps.conf" <<'SYSCTL'
-# RFS：全局 socket 流哈希表项数（每流 4096 由热插拔脚本分配）
-net.core.rps_sock_flow_entries = 32768
-SYSCTL
-
-cat > "$OVL/etc/hotplug.d/net/20-rps" <<'RPS'
-#!/bin/sh
-# 网卡上线时把 RX 软中断分散到 CPU1-3（4 核取掩码 e，CPU0 留给硬中断）
-[ "$ACTION" = "add" ] || exit 0
-[ -n "$INTERFACE" ] || exit 0
-[ -d "/sys/class/net/$INTERFACE/queues" ] || exit 0
-case "$INTERFACE" in
-  lo|sit*|ip6tnl*|tun*|tap*|wg*|br-*|docker*|veth*) exit 0 ;;
-esac
-for q in /sys/class/net/"$INTERFACE"/queues/rx-*/rps_cpus; do
-  [ -w "$q" ] && echo e > "$q" 2>/dev/null
-done
-for q in /sys/class/net/"$INTERFACE"/queues/rx-*/rps_flow_cnt; do
-  [ -w "$q" ] && echo 4096 > "$q" 2>/dev/null
-done
-exit 0
-RPS
-chmod +x "$OVL/etc/hotplug.d/net/20-rps"
-
-cat > "$OVL/etc/sysctl.d/91-net-tuning.conf" <<'NETTUNE'
-# TCP/UDP 缓冲上限 16MB：tcp_rmem/wmem 第三列是内核自动调优上限
-net.core.rmem_max = 16777216
-net.core.wmem_max = 16777216
-net.ipv4.tcp_rmem = 4096 131072 16777216
-net.ipv4.tcp_wmem = 4096 65536 16777216
-# conntrack：大流量 NAT/转发场景
-net.netfilter.nf_conntrack_max = 65536
-NETTUNE
+# 3.25 R16 统一调优（体积近零纯配置）：BBR 由 kmod-tcp-bbr 包自带
+#      sysctl 落地；install-tuning.sh 安装 CPU 温控/温控守护 + RPS/RFS/XPS
+#      + NAPI/conntrack/TCP 调优 + PPE bind_rate，并补齐 /etc/rc.d 自启软链。
+bash "$REPO/scripts/install-tuning.sh" "$OVL" "$REPO"
 
 cat > "$OVL/etc/uci-defaults/98-dns-cache" <<'DNSCACHE'
 uci -q set dhcp.@dnsmasq[0].cachesize='2000'

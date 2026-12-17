@@ -1,4 +1,6 @@
 import pathlib
+import subprocess
+import tempfile
 import unittest
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
@@ -64,8 +66,8 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r15(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "15")
+    def test_revision_is_r16(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -73,7 +75,91 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R15-", out)
+        self.assertIn("-R16-", out)
+
+    def test_r16_firmware_version_replaces_snapshot(self):
+        # patch-version.sh 必须把上游 version.mk 的 SNAPSHOT/PonWrt 默认值
+        # 改成 M-OS R<REVISION>，否则 LuCI 状态页/首页会显示 SNAPSHOT。
+        with tempfile.TemporaryDirectory() as tmp:
+            src = pathlib.Path(tmp)
+            (src / "include").mkdir()
+            vmf = src / "include/version.mk"
+            vmf.write_text(
+                "VERSION_NUMBER:=$(call qstrip,$(CONFIG_VERSION_NUMBER))\n"
+                "VERSION_NUMBER:=$(if $(VERSION_NUMBER),$(VERSION_NUMBER),SNAPSHOT)\n"
+                "VERSION_CODE:=$(call qstrip,$(CONFIG_VERSION_CODE))\n"
+                "VERSION_CODE:=$(if $(VERSION_CODE),$(VERSION_CODE),$(REVISION))\n"
+                "VERSION_DIST:=$(call qstrip,$(CONFIG_VERSION_DIST))\n"
+                "VERSION_DIST:=$(if $(VERSION_DIST),$(VERSION_DIST),PonWrt)\n"
+            )
+            subprocess.check_output(
+                ["bash", str(REPO / "scripts/patch-version.sh"), str(src), str(REPO)],
+                text=True,
+            )
+            patched = vmf.read_text()
+            self.assertIn("VERSION_NUMBER),R16)", patched)
+            self.assertIn("VERSION_DIST),M-OS)", patched)
+            self.assertNotIn(",SNAPSHOT)", patched)
+            self.assertNotIn(",PonWrt)", patched)
+        for script in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
+            text = (REPO / script).read_text()
+            self.assertIn("patch-version.sh", text, script)
+        self.assertIn("SNAPSHOT", (REPO / "scripts/build.sh").read_text())
+        self.assertIn("SNAPSHOT", (REPO / "extra/build-extra.sh").read_text())
+
+    def test_r16_unified_tuning_all_versions(self):
+        # 三种版本共用 install-tuning.sh 安装调优并补 /etc/rc.d 自启软链
+        for script in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
+            self.assertIn("install-tuning.sh", (REPO / script).read_text(), script)
+            self.assertNotIn("rps_sock_flow_entries = 32768", (REPO / script).read_text(), script)
+            self.assertNotIn("91-proxy-tuning.conf", (REPO / script).read_text(), script)
+        with tempfile.TemporaryDirectory() as tmp:
+            ovl = pathlib.Path(tmp) / "files"
+            subprocess.check_output(
+                ["bash", str(REPO / "scripts/install-tuning.sh"), str(ovl), str(REPO)],
+                text=True,
+            )
+            for rel in (
+                "etc/init.d/cpu-thermal-tuning",
+                "etc/init.d/net-forward-tuning",
+                "etc/init.d/ppe-tune",
+                "usr/sbin/cpu-thermal-guard",
+                "usr/lib/net-forward-tuning.sh",
+                "etc/hotplug.d/net/20-rps",
+                "etc/sysctl.d/90-rps.conf",
+                "etc/sysctl.d/91-net-tuning.conf",
+            ):
+                self.assertTrue((ovl / rel).exists(), rel)
+            for name in ("S90cpu-thermal-tuning", "S95net-forward-tuning", "S99ppe-tune"):
+                link = ovl / "etc/rc.d" / name
+                self.assertTrue(link.is_symlink(), name)
+                self.assertTrue(link.exists(), name)
+            sysctl = (ovl / "etc/sysctl.d/91-net-tuning.conf").read_text()
+            for token in (
+                "rps_sock_flow_entries",
+                "netdev_budget = 1000",
+                "netdev_max_backlog = 16384",
+                "nf_conntrack_max = 65536",
+                "ip_local_port_range = 10240 65535",
+                "tcp_fastopen = 3",
+                "tcp_slow_start_after_idle = 0",
+            ):
+                if token == "rps_sock_flow_entries":
+                    token_text = (ovl / "etc/sysctl.d/90-rps.conf").read_text()
+                else:
+                    token_text = sysctl
+                self.assertIn(token, token_text, token)
+            lib = (ovl / "usr/lib/net-forward-tuning.sh").read_text()
+            self.assertIn("online_cpu_ids", lib)
+            self.assertIn("1 << c", lib)
+            self.assertIn("rps_flow_cnt", lib)
+            self.assertIn("xps_cpus", lib)
+            hotplug = (ovl / "etc/hotplug.d/net/20-rps").read_text()
+            self.assertIn("net-forward-tuning.sh", hotplug)
+            guard = (ovl / "usr/sbin/cpu-thermal-guard").read_text()
+            self.assertIn("LOW=800000", guard)
+            self.assertIn("78000", guard)
+            self.assertIn("62000", guard)
 
     def test_new_models_are_in_build_matrix(self):
         workflow = (REPO / ".github/workflows/build.yml").read_text()
@@ -135,6 +221,14 @@ class ModelConfigTest(unittest.TestCase):
         self.assertIn("up_threshold", text)
         self.assertIn("cpu-thermal-tuning", self.prepare)
         self.assertIn("START=90", text)
+        self.assertIn("USE_PROCD=1", text)
+        self.assertIn("cpu-thermal-guard", text)
+        guard = REPO / "config/overlay/usr/sbin/cpu-thermal-guard"
+        self.assertTrue(guard.exists())
+        gtext = guard.read_text()
+        self.assertIn("LOW=800000", gtext)
+        self.assertIn("MID=900000", gtext)
+        self.assertIn("APPLIED", gtext)
 
     def test_myos_new_unused_assets_trimmed(self):
         root = REPO / "package/luci-theme-myos-new"

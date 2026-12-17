@@ -1,0 +1,23 @@
+#!/bin/sh /etc/rc.common
+# 全机型网络转发调优（R16）：
+#   - 重新应用 sysctl（START=11 时 nf_conntrack 模块可能尚未加载，net.netfilter.*
+#     会静默跳过；本脚本在防火墙/网络就绪后的 START=95 再应用一次确保落地）
+#   - 对全部物理网卡设置 RPS/RFS/XPS（OAF 开启时硬件卸载关闭，转发走软件路径，
+#     必须把 RX 软中断分摊到多核并放大 NAPI 预算）
+START=95
+
+. /usr/lib/net-forward-tuning.sh
+
+start() {
+	for c in /etc/sysctl.d/90-rps.conf /etc/sysctl.d/91-net-tuning.conf; do
+		[ -f "$c" ] && sysctl -e -p "$c" >/dev/null 2>&1
+	done
+	for d in /sys/class/net/*; do
+		[ -e "$d" ] || continue
+		tune_iface "${d##*/}"
+	done
+}
+
+reload() {
+	start
+}

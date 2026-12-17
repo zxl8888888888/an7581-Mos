@@ -86,6 +86,23 @@ else
 fi
 endg
 
+group "校验固件版本标识（不得含 SNAPSHOT）"
+RELFILE="$(find "$SRC/build_dir" -maxdepth 5 -type f -path '*/root-airoha*/etc/openwrt_release' 2>/dev/null | head -1)"
+if [ -n "$RELFILE" ]; then
+  REV_TAG="R$(tr -d '[:space:]' < "$REPO/config/REVISION")"
+  cat "$RELFILE"
+  grep -q "^DISTRIB_ID='M-OS'$" "$RELFILE" || { echo "::error::DISTRIB_ID 不是 M-OS"; exit 1; }
+  grep -q "^DISTRIB_RELEASE='${REV_TAG}'$" "$RELFILE" || { echo "::error::DISTRIB_RELEASE 不是 ${REV_TAG}"; exit 1; }
+  grep -q "^DISTRIB_DESCRIPTION='M-OS ${REV_TAG}" "$RELFILE" || { echo "::error::DISTRIB_DESCRIPTION 未包含 M-OS ${REV_TAG}"; exit 1; }
+  if grep -q "SNAPSHOT" "$RELFILE"; then
+    echo "::error::固件版本仍含 SNAPSHOT"; exit 1
+  fi
+  echo "固件版本标识校验通过：M-OS ${REV_TAG}"
+else
+  echo "::warning::未找到 rootfs 的 openwrt_release，跳过版本标识校验"
+fi
+endg
+
 group "收集产物并按规则重命名"
 OUT="$REPO/output/$MODEL"
 mkdir -p "$OUT"

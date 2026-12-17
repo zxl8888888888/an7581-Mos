@@ -1,0 +1,75 @@
+#!/bin/sh
+# CPU 温控守护（R16）：按温度分档限制最高频，带滞回避免频繁抖动。
+#   档位 2 = 1.0GHz（默认上限）
+#   档位 1 = 0.9GHz（>=70°C 触发，<=62°C 回落）
+#   档位 0 = 0.8GHz（>=78°C 触发，<=64°C 回落到 1 档）
+# 只在档位变化时写 scaling_max_freq，不干扰用户在 LuCI 里的临时调频。
+
+CAP=1000000
+MID=900000
+LOW=800000
+LEVEL=2
+APPLIED=""
+
+apply_limit() {
+	limit="$1"
+	for p in /sys/devices/system/cpu/cpufreq/policy*; do
+		[ -d "$p" ] || continue
+		max="$(cat "$p/cpuinfo_max_freq" 2>/dev/null)"
+		v="$limit"
+		if [ -n "$max" ] && [ "$max" -lt "$v" ] 2>/dev/null; then
+			v="$max"
+		fi
+		[ -w "$p/scaling_max_freq" ] && echo "$v" > "$p/scaling_max_freq" 2>/dev/null
+	done
+}
+
+read_temp() {
+	for t in /sys/class/thermal/thermal_zone*/temp; do
+		[ -r "$t" ] || continue
+		v="$(cat "$t" 2>/dev/null)"
+		case "$v" in ''|*[!0-9]*) continue ;; esac
+		if [ "$v" -gt 0 ]; then
+			echo "$v"
+			return 0
+		fi
+	done
+	return 1
+}
+
+while :; do
+	t="$(read_temp || true)"
+	if [ -n "$t" ]; then
+		case "$LEVEL" in
+		2)
+			if [ "$t" -ge 78000 ]; then
+				LEVEL=0
+			elif [ "$t" -ge 70000 ]; then
+				LEVEL=1
+			fi
+			;;
+		1)
+			if [ "$t" -ge 78000 ]; then
+				LEVEL=0
+			elif [ "$t" -le 62000 ]; then
+				LEVEL=2
+			fi
+			;;
+		0)
+			if [ "$t" -le 64000 ]; then
+				LEVEL=1
+			fi
+			;;
+		esac
+		# 只在档位变化时写 sysfs；启动后首次运行必定落一次默认上限
+		[ "$APPLIED" = "$LEVEL" ] || {
+			APPLIED="$LEVEL"
+			case "$LEVEL" in
+			0) apply_limit "$LOW" ;;
+			1) apply_limit "$MID" ;;
+			*) apply_limit "$CAP" ;;
+			esac
+		}
+	fi
+	sleep 5
+done

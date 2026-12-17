@@ -1,11 +1,17 @@
 #!/bin/sh /etc/rc.common
-# 全机型 CPU 温度优化：AN7581/AN7583 默认最高 1.2GHz，限制到 1.0GHz；
-# ondemand 更保守地升频、更快降频，降低持续负载与待机发热。
-# 每次启动都生效，不依赖一次性 uci-defaults。
+# 全机型 CPU 温度优化（R16）：
+#   1) 静态限频：AN7581/AN7583 默认最高 1.2GHz，限制到 1.0GHz；ondemand
+#      更保守升频（up_threshold=90）、更久才降档（sampling_down_factor=20），
+#      并关闭 boost / io_is_busy，减少持续负载与待机发热。
+#   2) 动态温控：由 /usr/sbin/cpu-thermal-guard 守护，按 thermal_zone 温度
+#      分档压频（>=78°C→0.8GHz、>=70°C→0.9GHz、<=62°C 恢复 1.0GHz，带滞回）。
+#   每次启动都生效，不依赖一次性 uci-defaults；通过 /etc/rc.d/S90 自启。
 START=90
+USE_PROCD=1
 
-start() {
-	cap=1000000
+cap=1000000
+
+tune_once() {
 	for p in /sys/devices/system/cpu/cpufreq/policy*; do
 		[ -d "$p" ] || continue
 		max="$(cat "$p/cpuinfo_max_freq" 2>/dev/null)"
@@ -13,16 +19,31 @@ start() {
 		if [ -n "$max" ] && [ "$max" -lt "$limit" ]; then
 			limit="$max"
 		fi
-		echo ondemand > "$p/scaling_governor" 2>/dev/null
+		# 优先 ondemand；内核未提供时保留当前 governor，只限最高频
+		if grep -qw ondemand "$p/scaling_available_governors" 2>/dev/null; then
+			echo ondemand > "$p/scaling_governor" 2>/dev/null
+		fi
 		echo "$limit" > "$p/scaling_max_freq" 2>/dev/null
 		[ -w "$p/boost" ] && echo 0 > "$p/boost" 2>/dev/null
 	done
 
 	od=/sys/devices/system/cpu/cpufreq/ondemand
 	if [ -d "$od" ]; then
-		echo 85 > "$od/up_threshold" 2>/dev/null
-		echo 10 > "$od/sampling_down_factor" 2>/dev/null
+		echo 90 > "$od/up_threshold" 2>/dev/null
+		echo 20 > "$od/sampling_down_factor" 2>/dev/null
 		echo 100000 > "$od/sampling_rate" 2>/dev/null
 		echo 1 > "$od/ignore_nice_load" 2>/dev/null
+		echo 0 > "$od/io_is_busy" 2>/dev/null
+	fi
+}
+
+start_service() {
+	tune_once
+	# 有温度传感器才起温控守护，避免无传感器设备空转 respawn
+	if ls /sys/class/thermal/thermal_zone*/temp >/dev/null 2>&1; then
+		procd_open_instance
+		procd_set_param command /usr/sbin/cpu-thermal-guard
+		procd_set_param respawn 3600 5 0
+		procd_close_instance
 	fi
 }

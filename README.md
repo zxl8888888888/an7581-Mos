@@ -28,7 +28,8 @@
 - 常用插件：SmartDNS / UPnP / SQM 智能队列（全中文）
 - EIP93 硬件加密引擎 + cryptodev、**CPU AES 硬件加速（ARMv8 Crypto Extensions / NEON 位切片，仅 XG-040G-MF）**、CPU 超频（devmem 路径）、airoha NPU 界面
 - 概览页 CPU 频率 / 温度 / 编译时间全部正常显示（autocore + 直读内核节点）
-- 中文界面（luci-i18n-zh-cn）、Argon 主题、kmod-tcp-bbr、TCP/RPS 调优
+- 固件版本显示 **M-OS R16**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
+- 中文界面（luci-i18n-zh-cn）、Argon 主题、kmod-tcp-bbr、R16 统一调优（CPU 温控守护 + RPS/RFS/XPS + NAPI/conntrack/TCP）
 - QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
 
 ## 按需求移除（不回滚）
@@ -48,6 +49,22 @@
   ```
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
+
+## R16 变更（2026-12-17）
+
+- **固件版本不再显示 SNAPSHOT**：新增 `scripts/patch-version.sh`，构建时把上游 `include/version.mk` 的版本默认值改为 `M-OS` / `R16` / 构建日期，`/etc/openwrt_release`、`/etc/banner`、`/usr/lib/os-release` 同步生效；LuCI 状态页、M-OS 首页/侧栏/页脚、SSH 登录 banner 均显示 **M-OS R16**。构建末尾校验 `openwrt_release` 含 `SNAPSHOT` 直接失败。
+- **修复调优脚本开机不自启**：`cpu-thermal-tuning`、`ppe-tune` 之前只写进 `/etc/init.d`，缺少 `/etc/rc.d/S*` 软链，开机实际没有运行。R16 新增统一安装器 `scripts/install-tuning.sh`，正式版 / 个人版 / 光猫版全部安装并创建 `S90cpu-thermal-tuning`、`S95net-forward-tuning`、`S99ppe-tune` 自启软链（带断链校验）。
+- **CPU 温度优化升级（全版本覆盖）**：
+  - 静态限频保持 1.0GHz；ondemand 更保守：`up_threshold=90`、`sampling_down_factor=20`、`sampling_rate=100ms`、`ignore_nice_load=1`，关闭 `boost` 与 `io_is_busy`
+  - 新增 `/usr/sbin/cpu-thermal-guard` 温控守护：≥78°C 降到 0.8GHz，≥70°C 降到 0.9GHz，≤62°C 逐级恢复 1.0GHz（带滞回，仅档位变化时写 sysfs，不干扰手动调频）
+  - 个人版 / 光猫版此前没有 CPU 温控，本次一并覆盖
+- **网络速度与转发能力优化（全版本覆盖）**：
+  - RPS/RFS：改为按在线 CPU 动态生成掩码（AN7581 4 核→`f`，AN7583 2 核→`3`，不再写死 `e`）；全局流表 `32768 → 65536`，按 RX 队列数均分；多发送队列启用 XPS 轮询绑定；网卡热插拔自动应用
+  - NAPI：`netdev_max_backlog 8192 → 16384`、`netdev_budget=1000`、`netdev_budget_usecs=8000`、`gro_normal_batch=16`、`somaxconn=4096`
+  - conntrack/TCP：`net-forward-tuning`（`START=95`）在防火墙/网络就绪后二次应用 sysctl（修复 `nf_conntrack` 尚未加载时 `net.netfilter.*` 被静默跳过）；缩短 UDP / time_wait / close_wait 超时；`tcp_fastopen=3`、`tcp_slow_start_after_idle=0`、`tcp_mtu_probing=1`、`tcp_tw_reuse=1`、`tcp_max_syn_backlog=8192`；临时端口范围扩到 `10240-65535`（代理/Mihomo 大量出站连接不再耗尽端口）
+  - PPE：`bind_rate` 保持 2，改为带重试的 procd init 并补自启软链
+  - 说明：OAF 默认 `disable_hnat=1` 仍会关闭硬件流卸载（否则应用过滤失效），以上调优针对软件转发路径充分榨取多核
+- 版本升到 **R16**。
 
 ## R15 变更（2026-12-16）
 
