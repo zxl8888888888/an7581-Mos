@@ -19,11 +19,13 @@
 - `src/fwx_client.c` / `fwx_main.c` 使用 `state->in` 和 `lan_dev` 指针判断 FORWARD
   方向，修复 6.18 内核上 `sk_buff`/`net_device` 偏移不一致导致的客户端/应用记录为空。
 - `src/sqlite3.c`：内置 SQLite amalgamation，不依赖 feed 的 `libsqlite3`。
-- `files/appfilter.init` 默认 `disable_hnat=1`；`files/hnat.sh` 启动即关闭 flow offload。
+- `files/fwx.config` 与 `files/appfilter.init` 统一默认 `disable_hnat=1`（此前 fwx.config 为 0，
+  与 init 默认值矛盾）；Makefile 现在会把 `fwx.config` 安装为 `/etc/config/fwx`，
+  `conffiles` 不再指向未安装文件。`files/hnat.sh` 启动即关闭 flow offload。
 - `appfilter` 包不安装 `feature.bin`（特征库由 `package/oaf-feature` 单独安装）。
 
 ## 版本
 
-- appfilter: 7.0.3-r9
+- appfilter: 7.0.3-r11
 - luci-app-oaf: 7.0-r9
 - kmod-oaf: 6.18.60-r9

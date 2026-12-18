@@ -168,7 +168,7 @@ jobs:
     if: ${{ needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
-      - name: 下载三个机型的固件
+      - name: 下载全部机型的固件
         uses: actions/download-artifact@v4
         with:
           pattern: firmware-*
@@ -185,5 +185,5 @@ jobs:
           TAG="fw-$(date +%Y%m%d-%H%M%S)-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "HG5382A / XG-040G-MF / MD 定制版 $(date +%Y%m%d-%H%M)" \
-            --notes "R16（2026-12-17）：固件版本统一显示 M-OS R16（不再显示 SNAPSHOT）；修复调优脚本开机不自启（补齐 rc.d 自启软链）；CPU 温控升级（ondemand 更保守 + 70/78°C 分档降压守护，覆盖全部版本）；网络转发优化（RPS/RFS 动态多核掩码 + XPS、NAPI 预算、conntrack/TCP 调优、临时端口扩容、PPE bind_rate）；保留 M-OS 品牌、CPU 温度优化、XG-140G 显示修复、5 机型与 OAF 887 特征库。"
+            --title "HG5382A / HG5585F / XG-040G-MF / MD / XG-140G-MD 定制版 $(date +%Y%m%d-%H%M)" \
+            --notes "R16a（2026-12-19）：固件版本显示 M-OS R16a（不再 SNAPSHOT）；CPU 温控升级为 4 档守护（70/78/85°C，含最低可用频点应急档，多 thermal_zone 取 CPU/SOC 最高温）；网络优化补齐 BBR+fq pacing（kmod-sched）、conntrack hashsize 16384、RPS/RFS 流表扩容；代码修复：光猫版移除 98-dns-cache 2000 覆盖上游 8000、OAF fwx.config 默认值与 init 统一为 disable_hnat=1 且真正安装到 /etc/config/fwx（appfilter r11）、清理 .swp 交换文件、ondemand 按 policy 布局兼容。"

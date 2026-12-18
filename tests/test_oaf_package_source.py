@@ -21,10 +21,10 @@ class OafPackageSourceTest(unittest.TestCase):
                 f"prepare.sh 未清理 feed 包 {name}",
             )
 
-    def test_local_appfilter_version_is_r10(self):
+    def test_local_appfilter_version_is_r11(self):
         makefile = (REPO / "package/OpenAppFilter/open-app-filter/Makefile").read_text()
         self.assertIn("PKG_VERSION:=7.0.3", makefile)
-        self.assertIn("PKG_RELEASE:=10", makefile)
+        self.assertIn("PKG_RELEASE:=11", makefile)
 
     def test_appfilter_package_has_no_feature_bin(self):
         self.assertFalse(

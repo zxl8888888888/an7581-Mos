@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# R16 统一调优安装器：把 CPU 温控 / 网络转发调优资产安装进构建树的 files/ overlay，
+# R16a 统一调优安装器：把 CPU 温控 / 网络转发调优资产安装进构建树的 files/ overlay，
 # 并创建 /etc/rc.d 自启软链（overlay 直接装入的 init.d 脚本不会自动启用，
 # R15 之前 cpu-thermal-tuning / ppe-tune 因缺 S* 软链实际未开机运行）。
 # 用法：install-tuning.sh <overlay 目录> [仓库根目录]
@@ -12,7 +12,7 @@ SRC="$REPO/config/overlay"
 group(){ echo "::group::$*"; }
 endg(){ echo "::endgroup::"; }
 
-group "安装 R16 统一调优（CPU 温控 + 网络转发）"
+group "安装 R16a 统一调优（CPU 温控 + 网络转发）"
 mkdir -p "$OVL/etc/init.d" "$OVL/etc/sysctl.d" "$OVL/etc/hotplug.d/net" \
          "$OVL/etc/rc.d" "$OVL/usr/sbin" "$OVL/usr/lib" "$OVL/sbin"
 
@@ -50,8 +50,14 @@ grep -q "cap=1000000" "$OVL/etc/init.d/cpu-thermal-tuning" || {
   echo "::error::CPU 温控缺少 cap=1000000"; exit 1; }
 grep -q "up_threshold" "$OVL/etc/init.d/cpu-thermal-tuning" || {
   echo "::error::CPU 温控缺少 ondemand up_threshold"; exit 1; }
+grep -q "LOW=800000" "$OVL/usr/sbin/cpu-thermal-guard" || {
+  echo "::error::温控守护缺少 LOW=800000"; exit 1; }
+grep -q "EMERG" "$OVL/usr/sbin/cpu-thermal-guard" || {
+  echo "::error::温控守护缺少最低频应急档"; exit 1; }
 grep -q "rps_sock_flow_entries = 65536" "$OVL/etc/sysctl.d/90-rps.conf" || {
   echo "::error::RFS rps_sock_flow_entries 校验失败"; exit 1; }
+grep -q "default_qdisc = fq" "$OVL/etc/sysctl.d/91-net-tuning.conf" || {
+  echo "::error::default_qdisc=fq 校验失败"; exit 1; }
 grep -q "netdev_budget = 1000" "$OVL/etc/sysctl.d/91-net-tuning.conf" || {
   echo "::error::NAPI netdev_budget 校验失败"; exit 1; }
 grep -q "netdev_max_backlog = 16384" "$OVL/etc/sysctl.d/91-net-tuning.conf" || {
@@ -60,5 +66,9 @@ grep -q "ip_local_port_range = 10240 65535" "$OVL/etc/sysctl.d/91-net-tuning.con
   echo "::error::ip_local_port_range 校验失败"; exit 1; }
 grep -q "nf_conntrack_max = 65536" "$OVL/etc/sysctl.d/91-net-tuning.conf" || {
   echo "::error::nf_conntrack_max 校验失败"; exit 1; }
-echo "R16 调优已安装：CPU 温控(含温控守护) + RPS/RFS/XPS + NAPI + conntrack/TCP + PPE bind_rate（全部带 rc.d 自启）"
+grep -q "hashsize" "$OVL/etc/init.d/net-forward-tuning" || {
+  echo "::error::conntrack hashsize 调优缺失"; exit 1; }
+grep -q "tcp_congestion_control=bbr" "$OVL/etc/init.d/net-forward-tuning" || {
+  echo "::error::BBR 二次确认缺失"; exit 1; }
+echo "R16a 调优已安装：CPU 温控(4 档含应急最低频) + RPS/RFS/XPS + fq/BBR + NAPI + conntrack/TCP + PPE bind_rate（全部带 rc.d 自启）"
 endg

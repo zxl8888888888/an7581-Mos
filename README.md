@@ -28,8 +28,8 @@
 - 常用插件：SmartDNS / UPnP / SQM 智能队列（全中文）
 - EIP93 硬件加密引擎 + cryptodev、**CPU AES 硬件加速（ARMv8 Crypto Extensions / NEON 位切片，仅 XG-040G-MF）**、CPU 超频（devmem 路径）、airoha NPU 界面
 - 概览页 CPU 频率 / 温度 / 编译时间全部正常显示（autocore + 直读内核节点）
-- 固件版本显示 **M-OS R16**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
-- 中文界面（luci-i18n-zh-cn）、Argon 主题、kmod-tcp-bbr、R16 统一调优（CPU 温控守护 + RPS/RFS/XPS + NAPI/conntrack/TCP）
+- 固件版本显示 **M-OS R16a**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
+- 中文界面（luci-i18n-zh-cn）、Argon 主题、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16a 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
 - QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
 
 ## 按需求移除（不回滚）
@@ -49,6 +49,20 @@
   ```
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
+
+## R16a 变更（2026-12-19）
+
+- **代码审查修复**：
+  - 光猫版移除旧的 `98-dns-cache`（`cachesize=2000`），不再把上游默认 8000 反手调小
+  - OAF：`files/fwx.config` 的 `disable_hnat` 由 `0` 改为 `1`，与 `appfilter.init` 首启默认值一致；Makefile 补上 `fwx.config → /etc/config/fwx` 安装（此前 `conffiles` 指向未安装文件），appfilter 升 r11
+  - 删除仓库误提交的 vim 交换文件 `.dashboard.htm.swp`
+  - `cpu-thermal-tuning` 的 ondemand 参数同时兼容全局 `cpufreq/ondemand` 与按 policy 的 `policy*/ondemand` 布局，数值写入前做非数字保护，新增 `reload_service` 重载即重施参数
+- **CPU 温度优化升级**：温控守护改为 4 档——≥70°C→0.9GHz、≥78°C→0.8GHz、≥85°C→最低可用频点（自动读取 `scaling_available_frequencies`，缺省 600MHz）；温度取全部 CPU/SOC 相关 `thermal_zone` 的最高值（按 `type` 匹配 cpu/soc/airoha/core/package/tsens，无匹配才回退全部传感器最高值），不再只盯 `thermal_zone0`
+- **网络速度与转发优化升级**：
+  - 三个版本种子统一加入 `kmod-sched`（提供 `sch_fq`），`net.core.default_qdisc=fq`，让 BBR 走完整 fq pacing 而不是内部 pacing 退化路径；`net-forward-tuning` 在 START=95 预加载 `tcp_bbr`/`sch_fq` 并二次确认 `tcp_congestion_control=bbr`
+  - START=95 预加载 `nf_conntrack` 并把哈希桶 `hashsize` 扩到 16384（`nf_conntrack_max 65536 / 4`），大连接表查找不再退化
+  - RPS/RFS 单队列 RFS 流表上限 16384 → 32768，充分使用 65536 全局表
+- 版本升到 **R16a**。
 
 ## R16 变更（2026-12-17）
 

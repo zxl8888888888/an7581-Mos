@@ -93,7 +93,7 @@ endg
 # ---------------------------------------------------------------
 # 3) 机型定制（OpenWrt files/ overlay，直接编进 rootfs）
 #    保留：概览页读数脚本 / root 密码 / LAN IP / 简体中文
-#    + 网络加速（RPS 多核分发 / TCP 调优 / dnsmasq 缓存，体积近零）。
+#    + 网络加速（RPS 多核分发 / TCP 调优，体积近零；dnsmasq 缓存保持上游 8000）。
 #    2.5G 口 lan1 桥接修复为机型基础功能，保留。
 # ---------------------------------------------------------------
 group "注入机型定制 ($MODEL)"
@@ -310,15 +310,12 @@ nobody:*:0:0:99999:7:::
 ntp:*:0:0:99999:7:::
 SHADOW
 
-# 3.25 R16 统一调优（体积近零纯配置）：BBR 由 kmod-tcp-bbr 包自带
-#      sysctl 落地；install-tuning.sh 安装 CPU 温控/温控守护 + RPS/RFS/XPS
-#      + NAPI/conntrack/TCP 调优 + PPE bind_rate，并补齐 /etc/rc.d 自启软链。
+# 3.25 R16a 统一调优（体积近零纯配置）：BBR 由 kmod-tcp-bbr 包自带
+#      sysctl 落地，fq pacing 由 kmod-sched 提供；install-tuning.sh 安装
+#      CPU 温控/温控守护 + RPS/RFS/XPS + fq/BBR/NAPI/conntrack/TCP 调优
+#      + PPE bind_rate，并补齐 /etc/rc.d 自启软链。
+#      dnsmasq 缓存保持上游默认 8000（已移除旧的 2000 覆盖脚本）。
 bash "$REPO/scripts/install-tuning.sh" "$OVL" "$REPO"
-
-cat > "$OVL/etc/uci-defaults/98-dns-cache" <<'DNSCACHE'
-uci -q set dhcp.@dnsmasq[0].cachesize='2000'
-uci -q commit dhcp
-DNSCACHE
 
 # 3.3 登录 IP 192.168.2.1
 cat > "$OVL/etc/uci-defaults/99-lan-ip" <<'LANIP'
@@ -546,7 +543,7 @@ group "校验个人光猫专版包集合"
 # 正向：必须全部入选（PON/ONU 核心 + NPU/超频 + 中文 + BBR）
 for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-debug zoneinfo-core zoneinfo-asia \
          luci-app-airoha-npu \
-         luci-i18n-base-zh-cn kmod-tcp-bbr autocore; do
+         luci-i18n-base-zh-cn kmod-tcp-bbr kmod-sched autocore; do
   if ! grep -q "^CONFIG_PACKAGE_${p}=y$" .config; then
     echo "::error::个人光猫专版缺少 ${p}"
     exit 1

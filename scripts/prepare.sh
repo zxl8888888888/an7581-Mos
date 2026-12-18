@@ -179,8 +179,8 @@ done
 
 grep -q '^PKG_VERSION:=7.0.3$' "$SRC/package/OpenAppFilter/open-app-filter/Makefile" || {
   echo "::error::本地 appfilter 不是 7.0.3"; exit 1; }
-grep -q '^PKG_RELEASE:=10$' "$SRC/package/OpenAppFilter/open-app-filter/Makefile" || {
-  echo "::error::本地 appfilter 不是 r10"; exit 1; }
+grep -q '^PKG_RELEASE:=11$' "$SRC/package/OpenAppFilter/open-app-filter/Makefile" || {
+  echo "::error::本地 appfilter 不是 r11"; exit 1; }
 [ -f "$SRC/package/luci-theme-myos-new/Makefile" ] || {
   echo "::error::MYOS-NEW 主题源码未复制完整"; exit 1; }
 [ -f "$SRC/package/OpenAppFilter/oaf/src/fwx_client.c" ] || {
@@ -349,7 +349,7 @@ install -m 0755 "$REPO/config/overlay/sbin/cpuinfo"      "$OVL/sbin/cpuinfo"
 install -m 0755 "$REPO/config/overlay/sbin/cpufreq_real" "$OVL/sbin/cpufreq_real"
 install -m 0755 "$REPO/config/overlay/sbin/ppeinfo"      "$OVL/sbin/ppeinfo"
 install -m 0755 "$REPO/config/overlay/sbin/tempinfo"     "$OVL/sbin/tempinfo"
-# 全机型 CPU 温度优化（R16）：cpu-thermal-tuning + 温控守护 + rc.d 自启软链
+# 全机型 CPU 温度优化（R16a）：cpu-thermal-tuning + 4 档温控守护 + rc.d 自启软链
 # 统一由 scripts/install-tuning.sh 安装，见 3.5。
 
 # 3.4a rpcd file ACL 授权：新版 rpcd 的 file 对象按「路径白名单」授权
@@ -583,12 +583,14 @@ grep -q "debug/ppe/entries" "$OVL/www/luci-static/resources/view/status/include/
 grep -q "parsePpeEntries" "$OVL/www/luci-static/resources/view/status/include/10_system.js" || {
   echo "::error::10_system.js 缺少 PPE 解析函数"; exit 1; }
 
-# 3.5 / 3.6 R16 统一调优（CPU 温控 + 网络转发）：
-#     - CPU：cpu-thermal-tuning（1.0GHz 限频 + ondemand 保守参数）+ 温控守护分档压频
+# 3.5 / 3.6 R16a 统一调优（CPU 温控 + 网络转发）：
+#     - CPU：cpu-thermal-tuning（1.0GHz 限频 + ondemand 保守参数）+ 温控守护
+#            4 档压频（0.9/0.8GHz + >=85°C 降到最低可用频点）
 #     - 网络：RPS/RFS（动态在线 CPU 掩码、65536 流表）+ XPS + NAPI 预算
 #             + conntrack/TCP 缓冲/端口范围 + PPE bind_rate
 #     - 全部带 /etc/rc.d 自启软链（修复 R15 前覆盖进 rootfs 但未 enable、开机不生效）
-#     - BBR 由 kmod-tcp-bbr 包自带 sysctl 落地
+#     - BBR 由 kmod-tcp-bbr 自带 sysctl 落地，fq pacing 由 kmod-sched（sch_fq）提供，
+#       net-forward-tuning 在 START=95 二次确认 BBR/fq 并扩 conntrack 哈希桶
 bash "$REPO/scripts/install-tuning.sh" "$OVL" "$REPO"
 
 # 3.65 2.5G 口并入 LAN 桥：XG-040G md/mf 的 2.5G RJ45 是独立 GMAC（gdm4），
@@ -988,7 +990,7 @@ for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-d
          usb-modeswitch kmod-usb-net-qmi-wwan chat comgt \
          kmod-usb-serial-sierrawireless kmod-mtk-t7xx \
          autocore kmod-crypto-hw-eip93 kmod-cryptodev openssl-util \
-         libopenssl-devcrypto kmod-tcp-bbr \
+         libopenssl-devcrypto kmod-tcp-bbr kmod-sched \
          smartdns luci-app-smartdns luci-i18n-smartdns-zh-cn \
          luci-app-upnp luci-i18n-upnp-zh-cn \
          sqm-scripts luci-app-sqm luci-i18n-sqm-zh-cn \

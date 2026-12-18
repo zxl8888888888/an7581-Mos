@@ -66,8 +66,8 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r16(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16")
+    def test_revision_is_r16a(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16a")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -75,7 +75,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R16-", out)
+        self.assertIn("-R16a-", out)
 
     def test_r16_firmware_version_replaces_snapshot(self):
         # patch-version.sh 必须把上游 version.mk 的 SNAPSHOT/PonWrt 默认值
@@ -97,7 +97,7 @@ class ModelConfigTest(unittest.TestCase):
                 text=True,
             )
             patched = vmf.read_text()
-            self.assertIn("VERSION_NUMBER),R16)", patched)
+            self.assertIn("VERSION_NUMBER),R16a)", patched)
             self.assertIn("VERSION_DIST),M-OS)", patched)
             self.assertNotIn(",SNAPSHOT)", patched)
             self.assertNotIn(",PonWrt)", patched)
@@ -137,6 +137,7 @@ class ModelConfigTest(unittest.TestCase):
             sysctl = (ovl / "etc/sysctl.d/91-net-tuning.conf").read_text()
             for token in (
                 "rps_sock_flow_entries",
+                "default_qdisc = fq",
                 "netdev_budget = 1000",
                 "netdev_max_backlog = 16384",
                 "nf_conntrack_max = 65536",
@@ -160,6 +161,49 @@ class ModelConfigTest(unittest.TestCase):
             self.assertIn("LOW=800000", guard)
             self.assertIn("78000", guard)
             self.assertIn("62000", guard)
+            # R16a：4 档温控（>=85°C 降到最低可用频点）+ 多 thermal_zone 按类型取最高
+            self.assertIn("EMERG", guard)
+            self.assertIn("85000", guard)
+            self.assertIn("thermal_zone", guard)
+            self.assertIn("*cpu*", guard)
+            self.assertIn("lowest_freq", guard)
+            # R16a：BBR/fq 二次确认 + conntrack hashsize + 按 policy ondemand 兼容
+            netinit = (ovl / "etc/init.d/net-forward-tuning").read_text()
+            self.assertIn("hashsize", netinit)
+            self.assertIn("tcp_congestion_control=bbr", netinit)
+            self.assertIn("default_qdisc=fq", netinit)
+            self.assertIn("modprobe nf_conntrack", netinit)
+            thermal = (ovl / "etc/init.d/cpu-thermal-tuning").read_text()
+            self.assertIn("policy*/ondemand", thermal)
+            self.assertIn("reload_service", thermal)
+
+    def test_r16a_kmod_sched_for_fq_pacing_all_seeds(self):
+        for seed in ("config/seed.config", "extra/seed-personal.config", "extra/seed-pon.config"):
+            text = (REPO / seed).read_text()
+            self.assertIn("CONFIG_PACKAGE_kmod-sched=y", text, seed)
+            self.assertIn("CONFIG_PACKAGE_kmod-tcp-bbr=y", text, seed)
+        for script in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
+            self.assertIn("kmod-sched", (REPO / script).read_text(), script)
+
+    def test_r16a_bugfixes(self):
+        # 光猫版不再写 98-dns-cache 2000（反而覆盖上游默认 8000）
+        pon = (REPO / "extra/prepare-pon.sh").read_text()
+        self.assertNotIn('98-dns-cache" <<', pon)
+        self.assertNotIn("cachesize='2000'", pon)
+        # OAF 默认配置一致：fwx.config 与 appfilter.init 都是 disable_hnat=1，
+        # 且 Makefile 真正把 fwx.config 安装到 /etc/config/fwx（conffiles 不再悬空）
+        fwx = (REPO / "package/OpenAppFilter/open-app-filter/files/fwx.config").read_text()
+        init = (REPO / "package/OpenAppFilter/open-app-filter/files/appfilter.init").read_text()
+        mk = (REPO / "package/OpenAppFilter/open-app-filter/Makefile").read_text()
+        self.assertIn("option disable_hnat '1'", fwx)
+        self.assertIn("option disable_hnat '1'", init)
+        self.assertNotIn("option disable_hnat '0'", fwx)
+        self.assertIn("files/fwx.config $(1)/etc/config/fwx", mk)
+        self.assertIn("PKG_RELEASE:=11", mk)
+        # 仓库不再混入 vim 交换文件
+        self.assertFalse(
+            (REPO / "package/OpenAppFilter/luci-app-oaf/luasrc/view/oaf/.dashboard.htm.swp").exists()
+        )
 
     def test_new_models_are_in_build_matrix(self):
         workflow = (REPO / ".github/workflows/build.yml").read_text()

@@ -567,9 +567,10 @@ nobody:*:0:0:99999:7:::
 ntp:*:0:0:99999:7:::
 SHADOW
 
-# 3.25 R16 统一调优（与正式版同款，体积近零）：BBR 由 kmod-tcp-bbr 包自带
-#      sysctl 落地；install-tuning.sh 安装 CPU 温控/温控守护 + RPS/RFS/XPS
-#      + NAPI/conntrack/TCP 调优 + PPE bind_rate，并补齐 /etc/rc.d 自启软链。
+# 3.25 R16a 统一调优（与正式版同款，体积近零）：BBR 由 kmod-tcp-bbr 包自带
+#      sysctl 落地，fq pacing 由 kmod-sched 提供；install-tuning.sh 安装
+#      CPU 温控/温控守护 + RPS/RFS/XPS + fq/BBR/NAPI/conntrack/TCP 调优
+#      + PPE bind_rate，并补齐 /etc/rc.d 自启软链。
 bash "$REPO/scripts/install-tuning.sh" "$OVL" "$REPO"
 
 python3 -m json.tool "$OVL/usr/share/rpcd/acl.d/pon-status.json" >/dev/null 2>&1 || {
@@ -900,7 +901,7 @@ for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-d
          udpxy luci-app-udpxy luci-i18n-udpxy-zh-cn \
          adguardhome luci-app-adguardhome luci-i18n-adguardhome-zh-cn \
          usb-modeswitch kmod-usb-net-qmi-wwan chat comgt \
-         kmod-usb-serial-sierrawireless kmod-mtk-t7xx kmod-tcp-bbr \
+         kmod-usb-serial-sierrawireless kmod-mtk-t7xx kmod-tcp-bbr kmod-sched \
          filebrowser autocore \
          luci-app-cpufreq kmod-crypto-hw-eip93 kmod-cryptodev \
          openssl-util libopenssl-devcrypto \

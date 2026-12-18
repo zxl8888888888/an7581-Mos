@@ -171,4 +171,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "个人版光猫固件 $(date +%Y%m%d-%H%M)" \
-            --notes "R16（2026-12-17）：固件版本显示 M-OS R16（不再 SNAPSHOT）；CPU 温控守护 + RPS/RFS/XPS + NAPI/conntrack/TCP 统一调优（带自启）。机型：xg-040g-md (airoha/an7581) / xg-040g-mf (airoha/an7583)；个人光猫专版：仅保留 PON/ONU 核心（ONU 管理/PON 状态/ponctl/pond/调试）+ 加速（luci-app-airoha-npu：NPU 监控/CPU 频率控制/PLL 超频 500-1600MHz，1400MHz 以上为超频档注意稳定性）+ R16 统一调优（BBR/CPU 温控/RPS/RFS/XPS/转发调优 + DNS 缓存）+ 2.5G 口桥接修复；使用 LuCI 默认主题 + 简体中文；不含 QModem/短信转发/USB 模组驱动/OpenClash/SSR-Plus/NAS/脚本环境；固件批次 O26。" || true
+            --notes "R16a（2026-12-19）：固件版本显示 M-OS R16a（不再 SNAPSHOT）；CPU 4 档温控守护（70/78/85°C，含最低频应急档）+ BBR/fq pacing + RPS/RFS/XPS + NAPI/conntrack hashsize 16384/TCP 统一调优（带自启）。机型：xg-040g-md (airoha/an7581) / xg-040g-mf (airoha/an7583)；个人光猫专版：仅保留 PON/ONU 核心（ONU 管理/PON 状态/ponctl/pond/调试）+ 加速（luci-app-airoha-npu：NPU 监控/CPU 频率控制/PLL 超频 500-1600MHz，1400MHz 以上为超频档注意稳定性）+ R16a 统一调优（BBR+fq/CPU 温控/RPS/RFS/XPS/转发调优；dnsmasq 缓存保持上游 8000）+ 2.5G 口桥接修复；使用 LuCI 默认主题 + 简体中文；不含 QModem/短信转发/USB 模组驱动/OpenClash/SSR-Plus/NAS/脚本环境；固件批次 O26。" || true

@@ -1,4 +1,4 @@
-# R16 网络转发调优公共函数：RPS/RFS 多核分发 + XPS 发送队列绑定
+# R16a 网络转发调优公共函数：RPS/RFS 多核分发 + XPS 发送队列绑定
 # 由 /etc/init.d/net-forward-tuning（开机）与 /etc/hotplug.d/net/20-rps（网卡上线）共用。
 
 # 在线 CPU 列表（空格分隔）
@@ -12,7 +12,7 @@ online_cpu_ids() {
 	done
 }
 
-# 所有在线 CPU 的十六进制掩码：4 核→f，2 核→3
+# 所有在线 CPU 的十六进制掩码：2 核→3，4 核→f
 rps_mask() {
 	mask=0
 	for c in $(online_cpu_ids); do
@@ -45,7 +45,7 @@ tune_iface() {
 	done
 	[ "$nq" -gt 0 ] || nq=1
 	flow=$(( 65536 / nq ))
-	[ "$flow" -gt 16384 ] && flow=16384
+	[ "$flow" -gt 32768 ] && flow=32768
 	[ "$flow" -lt 1024 ] && flow=1024
 
 	for q in /sys/class/net/"$dev"/queues/rx-*/rps_cpus; do
