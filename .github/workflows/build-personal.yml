@@ -55,7 +55,8 @@ jobs:
                 gettext git libncurses-dev libssl-dev python3 python3-dev
                 python3-setuptools rsync swig unzip zlib1g-dev file wget curl
                 libtool-bin libelf-dev device-tree-compiler ccache
-                libglib2.0-dev libpixman-1-dev intltool quilt ecj fastjar"
+                libglib2.0-dev libpixman-1-dev intltool quilt ecj fastjar
+                gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf"
           OPTS="-y --no-install-recommends -o Acquire::Retries=8 -o Acquire::http::Timeout=120 -o Acquire::https::Timeout=120"
           sudo apt-get update -o Acquire::Retries=8 || true
           for i in 1 2 3 4; do
@@ -71,6 +72,12 @@ jobs:
           done
           echo "::error::依赖安装连续 4 次失败"
           exit 1
+
+      - name: 校验 RISC-V 交叉工具链（HG5585F/HM2004 WiFi NPU 固件补丁依赖）
+        run: |
+          riscv64-unknown-elf-gcc --version | head -1
+          riscv64-unknown-elf-nm --version | head -1
+          riscv64-unknown-elf-objcopy --version | head -1
 
       - name: 恢复源码包缓存（dl）
         uses: actions/cache@v4
@@ -170,4 +177,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "个人版精简固件 $(date +%Y%m%d-%H%M)" \
-            --notes "R16a（2026-12-19）：固件版本显示 M-OS R16a（不再 SNAPSHOT）；CPU 4 档温控守护（70/78/85°C，含最低频应急档）+ BBR/fq pacing + RPS/RFS/XPS + NAPI/conntrack hashsize 16384/TCP 统一调优（带自启）。机型：xg-040g-md (airoha/an7581) / xg-040g-mf (airoha/an7583)；个人精简版：QModem 全功能 v3.2.0（主界面/新版界面/短信转发/监控/多WAN/TTL）+ OpenClash（内置 Mihomo aarch64 核心）+ PassWall2（Xray 单核心 + nftables 透明代理）+ USB 4G/5G 驱动 + PON 基础栈 + luci-app-airoha-npu（NPU 监控/CPU 频率控制/PLL 超频 500-1600MHz，1400MHz 以上为超频档注意稳定性）+ Argon 主题（默认）+ R16a 统一调优（BBR+fq/CPU 温控/RPS/RFS/XPS/代理与转发调优/DNS 缓存）+ htop；固件批次 P26。" || true
+            --notes "R16b（2026-12-19）：固件版本显示 M-OS R16b（不再 SNAPSHOT）；修复光猫版保留配置升级被首启脚本重置（config_generate 出厂默认 + 静态 LuCI 配置 + rpcd ACL）；supported_devices 去重补全；CPU 4 档温控守护（70/78/85°C，含最低频应急档）+ BBR/fq pacing + RPS/RFS/XPS + NAPI/conntrack hashsize 16384/TCP 统一调优（带自启）。机型：xg-040g-md (airoha/an7581) / xg-040g-mf (airoha/an7583)；个人精简版：QModem 全功能 v3.2.0（主界面/新版界面/短信转发/监控/多WAN/TTL）+ OpenClash（内置 Mihomo aarch64 核心）+ PassWall2（Xray 单核心 + nftables 透明代理）+ USB 4G/5G 驱动 + PON 基础栈 + luci-app-airoha-npu（NPU 监控/CPU 频率控制/PLL 超频 500-1600MHz，1400MHz 以上为超频档注意稳定性）+ Argon 主题（默认）+ R16b 统一调优（BBR+fq/CPU 温控/RPS/RFS/XPS/代理与转发调优/DNS 缓存）+ htop；固件批次 P26。" || true

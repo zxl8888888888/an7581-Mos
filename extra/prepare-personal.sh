@@ -18,6 +18,10 @@ case "$SUBTARGET" in
   an7581|an7583) ;;
   *) echo "::error::不支持的 subtarget: ${SUBTARGET}"; exit 1 ;;
 esac
+case "$MODEL:$SUBTARGET" in
+  xg-040g-md:an7581|xg-040g-mf:an7583) ;;
+  *) echo "::error::个人精简版仅支持 xg-040g-md(an7581) / xg-040g-mf(an7583)，收到: ${MODEL} / ${SUBTARGET}"; exit 1 ;;
+esac
 
 group(){ echo "::group::$*"; }
 endg(){ echo "::endgroup::"; }
@@ -849,33 +853,8 @@ group "补全 image supported_devices（恢复系统内保留配置升级）"
 MK1="target/linux/airoha/image/an7581.mk"
 MK2="target/linux/airoha/image/an7583.mk"
 [ -f "$MK1" ] && [ -f "$MK2" ] || { echo "::error::缺少 airoha image 定义文件"; exit 1; }
-sed -i \
-  -e 's|^  SUPPORTED_DEVICES += fiberhome,hg5585f-ct-usb-sfp$|&\n  SUPPORTED_DEVICES += fiberhome,hg5585f-ct|' \
-  -e 's|^  SUPPORTED_DEVICES += fiberhome,hg5585f-ct$|&\n  SUPPORTED_DEVICES += fiberhome,hg5585f-ct-usb-sfp|' \
-  -e 's|^  SUPPORTED_DEVICES += fiberhome,hg5585f-cu-usb-sfp$|&\n  SUPPORTED_DEVICES += fiberhome,hg5585f-cu|' \
-  -e 's|^  SUPPORTED_DEVICES += fiberhome,hg5585f-cu$|&\n  SUPPORTED_DEVICES += fiberhome,hg5585f-cu-usb-sfp|' \
-  -e 's|^  SUPPORTED_DEVICES += nokia,xg-040g-md-ubi-usb-sfp$|&\n  SUPPORTED_DEVICES += nokia,xg-040g-md-ubi|' \
-  -e 's|^  SUPPORTED_DEVICES += nokia,xg-040g-md-ubi$|&\n  SUPPORTED_DEVICES += nokia,xg-040g-md-ubi-usb-sfp|' \
-  -e 's|^  DEVICE_DTS := an7581-h3c-hm2004-du$|&\n  SUPPORTED_DEVICES += h3c,hm2004-du|' \
-  "$MK1"
-sed -i \
-  -e 's|^  DEVICE_DTS := an7583-nokia_xg-040g-mf-ubi$|&\n  SUPPORTED_DEVICES += nokia,xg-040g-mf-ubi|' \
-  -e 's|^  DEVICE_DTS := an7583-nokia_xg-040g-mf$|&\n  SUPPORTED_DEVICES += nokia,xg-040g-mf|' \
-  "$MK2"
-for dev in fiberhome,hg5585f-ct fiberhome,hg5585f-ct-usb-sfp \
-           fiberhome,hg5585f-cu fiberhome,hg5585f-cu-usb-sfp \
-           nokia,xg-040g-md-ubi nokia,xg-040g-md-ubi-usb-sfp \
-           h3c,hm2004-du; do
-  grep -q "^  SUPPORTED_DEVICES += ${dev}\$" "$MK1" || {
-    echo "::error::AN7581 supported_devices 补全失败: ${dev}"; exit 1
-  }
-done
-for dev in nokia,xg-040g-mf nokia,xg-040g-mf-ubi; do
-  grep -q "^  SUPPORTED_DEVICES += ${dev}\$" "$MK2" || {
-    echo "::error::AN7583 supported_devices 补全失败: ${dev}"; exit 1
-  }
-done
-echo "supported_devices 补全完成（AN7581 +7 / AN7583 +2）"
+# 按设备块精确补全 SUPPORTED_DEVICES（只补缺失项、不产生重复条目，幂等）
+python3 "$REPO/scripts/patch-supported-devices.py" "$MK1" "$MK2"
 endg
 
 # ---------------------------------------------------------------

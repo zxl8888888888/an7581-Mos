@@ -28,8 +28,9 @@
 - 常用插件：SmartDNS / UPnP / SQM 智能队列（全中文）
 - EIP93 硬件加密引擎 + cryptodev、**CPU AES 硬件加速（ARMv8 Crypto Extensions / NEON 位切片，仅 XG-040G-MF）**、CPU 超频（devmem 路径）、airoha NPU 界面
 - 概览页 CPU 频率 / 温度 / 编译时间全部正常显示（autocore + 直读内核节点）
-- 固件版本显示 **M-OS R16a**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
-- 中文界面（luci-i18n-zh-cn）、Argon 主题、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16a 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
+- 固件版本显示 **M-OS R16b**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
+- 中文界面（luci-i18n-zh-cn）、Argon 主题、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16b 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
+- HG5585F-CT 带 WiFi 构建依赖 `gcc-riscv64-unknown-elf` / `binutils-riscv64-unknown-elf`（编译 MT7916 NPU 固件补丁），工作流已自动安装并在 prepare 阶段预检
 - QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
 
 ## 按需求移除（不回滚）
@@ -49,6 +50,35 @@
   ```
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
+
+## R16b 变更（2026-12-19）
+
+- **修复 HG5585F-CT 带 WiFi 编译失败**：`airoha-en7581-mt7916-npu-firmware` 的 `Build/Compile`
+  会运行 `tools/tdma_retry.py`，该脚本在编译期调用 `riscv64-unknown-elf-gcc` / `nm` / `objcopy`
+  现场编译 RV32 去重补丁；GitHub runner 默认没有这套裸机工具链，导致
+  `FileNotFoundError: 'riscv64-unknown-elf-gcc'`，只有带 WiFi 的 HG5585F-CT 失败、其余 4 个机型正常。
+  - 三个工作流（`build.yml` / `build-personal.yml` / `build-pon.yml`）的依赖安装统一加入
+    Ubuntu 包 `gcc-riscv64-unknown-elf`、`binutils-riscv64-unknown-elf`，并增加工具链版本校验步骤。
+  - `scripts/prepare.sh` 在 `make defconfig` 后对 WiFi 机型（`hg5585f-ct` / `hg5585f-cu` /
+    `h3c_hm2004-du`）断言 `kmod-mt7915e`、`kmod-mt7916-firmware`、
+    `airoha-en7581-mt7916-npu-firmware`、`wpad-openssl` 均已选中，并提前检查
+    `riscv64-unknown-elf-{gcc,nm,objcopy}`，缺失时在编译前给出明确报错。
+  - `build.yml` 的 push 路径过滤补上 `.github/workflows/build.yml`，避免只改工作流不触发验证构建。
+- **修复光猫版保留配置升级被首启脚本重置**：`extra/prepare-pon.sh` 此前仍写
+  `99-lan-ip` / `99-timezone` / `99-lang`，每次 sysupgrade 后首启都会把用户改过的 LAN IP、
+  时区/语言覆盖回默认；现与正式版/个人版一致，改为 patch `config_generate` 出厂默认值
+  （LAN 192.168.2.1、hostname 机型名、Asia/Shanghai、国内 NTP）+ 静态 `files/etc/config/luci`。
+  同时光猫版概览页补齐 `pon-status.json` rpcd file ACL（温度/频率/`fs.exec` 授权）。
+- **修复 supported_devices 补丁产生重复条目**：原三处 `sed` 链式追加会在 `ct`↔`ct-usb-sfp`、
+  `md-ubi`↔`md-ubi-usb-sfp` 成对规则间互相命中，导致同一设备块重复写入同名条目；
+  新增 `scripts/patch-supported-devices.py`，按设备块只补缺失 compatible 名、幂等且校验，
+  三种版本准备脚本统一调用（正式版额外补 `fiberhome,hg5382a`）。
+- **其他代码修复**：
+  - `extra/prepare-personal.sh` / `extra/prepare-pon.sh` 增加 `MODEL:SUBTARGET` 白名单校验，
+    防止用错机型/子目标组合白跑数小时。
+  - `scripts/build.sh` / `extra/build-extra.sh` 的 `BUILD-INFO.txt` 改为从源码仓库 origin
+    动态读取来源（此前固定写死 `pbs05/ponwrt`，正式版实际克隆的是 `qwe-qaq/ponwrt`）。
+- 版本升到 **R16b**（固件命名 `arioha-<机型>-R16b-<批次>-<月>-<日>.itb`，版本显示 M-OS R16b）。
 
 ## R16a 变更（2026-12-19）
 

@@ -18,6 +18,10 @@ case "$SUBTARGET" in
   an7581|an7583) ;;
   *) echo "::error::不支持的 subtarget: ${SUBTARGET}"; exit 1 ;;
 esac
+case "$MODEL:$SUBTARGET" in
+  xg-040g-md:an7581|xg-040g-mf:an7583) ;;
+  *) echo "::error::个人光猫专版仅支持 xg-040g-md(an7581) / xg-040g-mf(an7583)，收到: ${MODEL} / ${SUBTARGET}"; exit 1 ;;
+esac
 
 group(){ echo "::group::$*"; }
 endg(){ echo "::endgroup::"; }
@@ -31,6 +35,30 @@ cd "$SRC"
 
 # R16 版本标识：镜像版本从 SNAPSHOT 改为 M-OS R<REVISION>
 bash "$REPO/scripts/patch-version.sh" "$SRC" "$REPO"
+
+# 出厂默认 LAN IP / 主机名 / 时区 / NTP 写入配置生成器（不使用 uci-defaults）：
+#   config_generate 生成固件自带的 /etc/config/network 与 system 默认值，
+#   新装/重置后 LAN 直接 192.168.2.1、时区 Asia/Shanghai、国内 NTP；
+#   保留配置升级时 config_generate 不参与，用户改过的 LAN IP / 时区不会被
+#   首启脚本覆盖回默认（修复光猫版此前 99-lan-ip / 99-timezone 每轮升级重置）。
+CG="$SRC/package/base-files/files/bin/config_generate"
+[ -f "$CG" ] || { echo "::error::config_generate 不存在"; exit 1; }
+sed -i "s|ipaddr:-\"192.168.1.1\"|ipaddr:-\"192.168.2.1\"|" "$CG"
+grep -q 'ipaddr:-"192.168.2.1"' "$CG" || {
+  echo "::error::config_generate 默认 LAN IP patch 失败"; exit 1; }
+sed -i \
+  -e "s|set system.@system\[-1\].hostname='ponwrt'|set system.@system[-1].hostname='$MODEL'|" \
+  -e "s|set system.@system\[-1\].timezone='GMT0'|set system.@system[-1].timezone='CST-8'|" \
+  -e "s|set system.@system\[-1\].zonename='UTC'|set system.@system[-1].zonename='Asia/Shanghai'|" \
+  -e "s|add_list system.ntp.server='time.apple.com'|add_list system.ntp.server='ntp.aliyun.com'|" \
+  -e "s|add_list system.ntp.server='time1.google.com'|add_list system.ntp.server='ntp.tencent.com'|" \
+  -e "s|add_list system.ntp.server='time.cloudflare.com'|add_list system.ntp.server='cn.pool.ntp.org'|" \
+  -e "s|add_list system.ntp.server='pool.ntp.org'|add_list system.ntp.server='time.ustc.edu.cn'|" \
+  "$CG"
+grep -q "hostname='$MODEL'" "$CG" && grep -q "timezone='CST-8'" "$CG" && \
+grep -q "zonename='Asia/Shanghai'" "$CG" && grep -q "ntp.aliyun.com" "$CG" || {
+  echo "::error::config_generate system 默认值 patch 失败"; exit 1; }
+echo "config_generate 出厂默认值已写入（LAN 192.168.2.1 / hostname $MODEL / Asia/Shanghai / 国内 NTP）"
 
 # 编译缓存：dl 与 ccache 放到源码树之外，由 Actions cache 跨构建复用
 mkdir -p "$REPO/cache/dl" "$REPO/cache/ccache"
@@ -101,31 +129,30 @@ OVL="$SRC/files"
 mkdir -p "$OVL/etc/uci-defaults"
 
 # ---------------------------------------------------------------
-# 3.0 默认时区：中国标准时间（Asia/Shanghai UTC+8）+ 国内 NTP
-#     LuCI 时区下拉依赖 zoneinfo 数据包（seed 提供 core+asia）；
-#     时间准确是 VMess/TLS 代理握手的前提。
+# 3.0 静态配置文件化：简体中文 LuCI 配置（直接写入 files/etc/config/luci）
+#     timezone / NTP / hostname / LAN IP 已由 config_generate 出厂默认生成，
+#     不再写 99-timezone / 99-lan-ip / 99-lang 等首启脚本，保留配置升级不重置用户设置。
 # ---------------------------------------------------------------
-cat > "$OVL/etc/uci-defaults/99-timezone" <<'TZ'
-#!/bin/sh
-uci -q set system.@system[0].timezone='CST-8'
-uci -q set system.@system[0].zonename='Asia/Shanghai'
-uci -q delete system.ntp
-uci -q set system.ntp=timeserver
-uci -q set system.ntp.enabled='1'
-uci -q add_list system.ntp.server='ntp.aliyun.com'
-uci -q add_list system.ntp.server='ntp.tencent.com'
-uci -q add_list system.ntp.server='cn.pool.ntp.org'
-uci -q commit system
-exit 0
-TZ
-
+mkdir -p "$OVL/etc/config"
+LCFG="$SRC/feeds/luci/modules/luci-base/root/etc/config/luci"
+[ -f "$LCFG" ] || { echo "::error::luci-base 默认 config 未找到"; exit 1; }
+cp "$LCFG" "$OVL/etc/config/luci"
+sed -i "s|option lang 'auto'|option lang 'zh_cn'|" "$OVL/etc/config/luci"
+grep -q "option lang 'zh_cn'" "$OVL/etc/config/luci" || {
+  echo "::error::luci 静态配置（简体中文）生成失败"; exit 1; }
+echo "LuCI 静态配置：简体中文（默认 bootstrap 主题）"
 
 # 3.1 概览页频率/温度显示：数据源脚本 /sbin/cpuinfo、/sbin/tempinfo 由 autocore 包
 #     与本仓库 overlay 双保险提供（overlay 优先），rpcd ACL 也由 autocore 提供，
 #     缺它概览页温度/频率/架构会显示 ?
-mkdir -p "$OVL/sbin"
+mkdir -p "$OVL/sbin" "$OVL/usr/share/rpcd/acl.d"
 install -m 0755 "$REPO/config/overlay/sbin/cpuinfo"  "$OVL/sbin/cpuinfo"
 install -m 0755 "$REPO/config/overlay/sbin/tempinfo" "$OVL/sbin/tempinfo"
+# rpcd file ACL 授权：概览页 fs.read（thermal/cpufreq）与 fs.exec(/bin/sh) 依赖
+install -m 0644 "$REPO/config/overlay/usr/share/rpcd/acl.d/pon-status.json" \
+                "$OVL/usr/share/rpcd/acl.d/pon-status.json"
+python3 -m json.tool "$OVL/usr/share/rpcd/acl.d/pon-status.json" >/dev/null 2>&1 || {
+  echo "::error::pon-status.json ACL 语法错误"; exit 1; }
 
 # 3.1b 概览页增强：CPU 温度 / CPU 频率 / 固件编译时间三行（与个人版同款修复版）
 BUILD_TIME="$(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M')"
@@ -317,16 +344,8 @@ SHADOW
 #      dnsmasq 缓存保持上游默认 8000（已移除旧的 2000 覆盖脚本）。
 bash "$REPO/scripts/install-tuning.sh" "$OVL" "$REPO"
 
-# 3.3 登录 IP 192.168.2.1
-cat > "$OVL/etc/uci-defaults/99-lan-ip" <<'LANIP'
-#!/bin/sh
-uci -q batch <<'UCIBATCH'
-set network.lan.ipaddr='192.168.2.1'
-set network.lan.netmask='255.255.255.0'
-commit network
-UCIBATCH
-exit 0
-LANIP
+# 3.3 登录 IP 192.168.2.1 —— 已移入 config_generate 出厂默认（clone 段 patch）：
+#     新装/重置后默认 192.168.2.1，保留配置升级不覆盖用户改过的 LAN IP。
 
 # 2.5G 口并入 LAN 桥：md/mf 的 2.5G RJ45 是独立 GMAC（gdm4），netdev 名 lan1
 # （EN8811H 2500base-x）。上游兜底配置只桥 eth0，lan1 不在任何接口 → 不通。
@@ -345,13 +364,7 @@ uci commit network
 exit 0
 LAN25G
 
-# 3.4 默认简体中文（使用 LuCI 默认 bootstrap 主题，光猫专版不带额外主题）
-cat > "$OVL/etc/uci-defaults/99-lang" <<'LANG'
-#!/bin/sh
-uci -q set luci.main.lang='zh_cn'
-uci -q commit luci
-exit 0
-LANG
+# 3.4 默认简体中文 —— 已由 3.0 静态 files/etc/config/luci 提供（首启即终态）
 
 # 98-pw-dns-selfheal：PassWall DNS 自愈兜底（正式版不带 PassWall，用户后期自装时生效）
 #   背景（2026-11-26 设备实测）：PassWall 默认 remote_dns=1.1.1.1 → chinadns-ng
@@ -438,33 +451,8 @@ group "补全 image supported_devices（恢复系统内保留配置升级）"
 MK1="target/linux/airoha/image/an7581.mk"
 MK2="target/linux/airoha/image/an7583.mk"
 [ -f "$MK1" ] && [ -f "$MK2" ] || { echo "::error::缺少 airoha image 定义文件"; exit 1; }
-sed -i \
-  -e 's|^  SUPPORTED_DEVICES += fiberhome,hg5585f-ct-usb-sfp$|&\n  SUPPORTED_DEVICES += fiberhome,hg5585f-ct|' \
-  -e 's|^  SUPPORTED_DEVICES += fiberhome,hg5585f-ct$|&\n  SUPPORTED_DEVICES += fiberhome,hg5585f-ct-usb-sfp|' \
-  -e 's|^  SUPPORTED_DEVICES += fiberhome,hg5585f-cu-usb-sfp$|&\n  SUPPORTED_DEVICES += fiberhome,hg5585f-cu|' \
-  -e 's|^  SUPPORTED_DEVICES += fiberhome,hg5585f-cu$|&\n  SUPPORTED_DEVICES += fiberhome,hg5585f-cu-usb-sfp|' \
-  -e 's|^  SUPPORTED_DEVICES += nokia,xg-040g-md-ubi-usb-sfp$|&\n  SUPPORTED_DEVICES += nokia,xg-040g-md-ubi|' \
-  -e 's|^  SUPPORTED_DEVICES += nokia,xg-040g-md-ubi$|&\n  SUPPORTED_DEVICES += nokia,xg-040g-md-ubi-usb-sfp|' \
-  -e 's|^  DEVICE_DTS := an7581-h3c-hm2004-du$|&\n  SUPPORTED_DEVICES += h3c,hm2004-du|' \
-  "$MK1"
-sed -i \
-  -e 's|^  DEVICE_DTS := an7583-nokia_xg-040g-mf-ubi$|&\n  SUPPORTED_DEVICES += nokia,xg-040g-mf-ubi|' \
-  -e 's|^  DEVICE_DTS := an7583-nokia_xg-040g-mf$|&\n  SUPPORTED_DEVICES += nokia,xg-040g-mf|' \
-  "$MK2"
-for dev in fiberhome,hg5585f-ct fiberhome,hg5585f-ct-usb-sfp \
-           fiberhome,hg5585f-cu fiberhome,hg5585f-cu-usb-sfp \
-           nokia,xg-040g-md-ubi nokia,xg-040g-md-ubi-usb-sfp \
-           h3c,hm2004-du; do
-  grep -q "^  SUPPORTED_DEVICES += ${dev}\$" "$MK1" || {
-    echo "::error::AN7581 supported_devices 补全失败: ${dev}"; exit 1
-  }
-done
-for dev in nokia,xg-040g-mf nokia,xg-040g-mf-ubi; do
-  grep -q "^  SUPPORTED_DEVICES += ${dev}\$" "$MK2" || {
-    echo "::error::AN7583 supported_devices 补全失败: ${dev}"; exit 1
-  }
-done
-echo "supported_devices 补全完成（AN7581 +7 / AN7583 +2）"
+# 按设备块精确补全 SUPPORTED_DEVICES（只补缺失项、不产生重复条目，幂等）
+python3 "$REPO/scripts/patch-supported-devices.py" "$MK1" "$MK2"
 endg
 
 # ---------------------------------------------------------------

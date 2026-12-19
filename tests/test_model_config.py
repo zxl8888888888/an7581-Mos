@@ -66,8 +66,8 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r16a(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16a")
+    def test_revision_is_r16b(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16b")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -75,7 +75,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R16a-", out)
+        self.assertIn("-R16b-", out)
 
     def test_r16_firmware_version_replaces_snapshot(self):
         # patch-version.sh 必须把上游 version.mk 的 SNAPSHOT/PonWrt 默认值
@@ -97,7 +97,7 @@ class ModelConfigTest(unittest.TestCase):
                 text=True,
             )
             patched = vmf.read_text()
-            self.assertIn("VERSION_NUMBER),R16a)", patched)
+            self.assertIn("VERSION_NUMBER),R16b)", patched)
             self.assertIn("VERSION_DIST),M-OS)", patched)
             self.assertNotIn(",SNAPSHOT)", patched)
             self.assertNotIn(",PonWrt)", patched)
@@ -204,6 +204,170 @@ class ModelConfigTest(unittest.TestCase):
         self.assertFalse(
             (REPO / "package/OpenAppFilter/luci-app-oaf/luasrc/view/oaf/.dashboard.htm.swp").exists()
         )
+
+    def test_r16b_wifi_npu_toolchain_installed_in_workflows(self):
+        # HG5585F-CT 带 WiFi 编译 airoha-en7581-mt7916-npu-firmware 时，tdma_retry.py
+        # 需要 riscv64-unknown-elf-{gcc,nm,objcopy}；三个工作流都必须安装对应 Ubuntu 包
+        for wf in (".github/workflows/build.yml",
+                   ".github/workflows/build-personal.yml",
+                   ".github/workflows/build-pon.yml"):
+            text = (REPO / wf).read_text()
+            self.assertIn("gcc-riscv64-unknown-elf", text, wf)
+            self.assertIn("binutils-riscv64-unknown-elf", text, wf)
+            self.assertIn("riscv64-unknown-elf-gcc --version", text, wf)
+            self.assertIn("riscv64-unknown-elf-objcopy --version", text, wf)
+        # prepare.sh 在 defconfig 后对 WiFi 机型提前校验包与工具链（失败即停，不浪费 2 小时）
+        for token in (
+            "hg5585f-ct|hg5585f-cu|h3c_hm2004-du",
+            "kmod-mt7915e kmod-mt7916-firmware airoha-en7581-mt7916-npu-firmware wpad-openssl",
+            "缺少 WiFi/NPU 包",
+            "riscv64-unknown-elf-gcc riscv64-unknown-elf-nm riscv64-unknown-elf-objcopy",
+            "gcc-riscv64-unknown-elf 与 binutils-riscv64-unknown-elf",
+        ):
+            self.assertIn(token, self.prepare, token)
+
+    def test_r16b_supported_devices_patch_is_deduped_and_idempotent(self):
+        script = REPO / "scripts/patch-supported-devices.py"
+        self.assertTrue(script.exists())
+        sample1581 = pathlib.Path("/tmp/_sd_an7581_test.mk")
+        sample7583 = pathlib.Path("/tmp/_sd_an7583_test.mk")
+        try:
+            sample1581.write_text(
+                "define Device/fiberhome_hg5585f-ct\n"
+                "  DEVICE_DTS := an7581-fiberhome-hg5585f-ct\n"
+                "  SUPPORTED_DEVICES += fiberhome,hg5585f-ct-usb-sfp\n"
+                "endef\n"
+                "define Device/fiberhome_hg5585f-ct-usb-sfp\n"
+                "  DEVICE_DTS := an7581-fiberhome-hg5585f-ct-usb-sfp\n"
+                "  SUPPORTED_DEVICES += fiberhome,hg5585f-ct\n"
+                "endef\n"
+                "define Device/fiberhome_hg5585f-cu\n"
+                "  DEVICE_DTS := an7581-fiberhome-hg5585f-cu\n"
+                "endef\n"
+                "define Device/fiberhome_hg5585f-cu-usb-sfp\n"
+                "  DEVICE_DTS := an7581-fiberhome-hg5585f-cu-usb-sfp\n"
+                "endef\n"
+                "define Device/nokia_xg-040g-md-ubi\n"
+                "  DEVICE_DTS := an7581-nokia_xg-040g-md-ubi\n"
+                "  SUPPORTED_DEVICES += nokia,xg-040g-md-ubi-usb-sfp\n"
+                "endef\n"
+                "define Device/nokia_xg-040g-md-ubi-usb-sfp\n"
+                "  DEVICE_DTS := an7581-nokia_xg-040g-md-ubi-usb-sfp\n"
+                "endef\n"
+                "define Device/h3c_hm2004-du\n"
+                "  DEVICE_DTS := an7581-h3c-hm2004-du\n"
+                "endef\n"
+                "define Device/fiberhome_hg5382a\n"
+                "  DEVICE_DTS := an7581-fiberhome-hg5382a\n"
+                "endef\n",
+                encoding="utf-8",
+            )
+            sample7583.write_text(
+                "define Device/nokia_xg-040g-mf\n"
+                "  DEVICE_DTS := an7583-nokia_xg-040g-mf\n"
+                "endef\n"
+                "define Device/nokia_xg-040g-mf-ubi\n"
+                "  DEVICE_DTS := an7583-nokia_xg-040g-mf-ubi\n"
+                "endef\n",
+                encoding="utf-8",
+            )
+            out1 = subprocess.check_output(
+                ["python3", str(script), str(sample1581), str(sample7583), "--formal"],
+                text=True,
+            )
+            self.assertIn("补全", out1)
+            patched = sample1581.read_text()
+            # 成对设备块各含两个 token，且同一设备块内不产生重复条目
+            self.assertEqual(patched.count("SUPPORTED_DEVICES += fiberhome,hg5585f-ct\n"), 2)
+            self.assertEqual(patched.count("SUPPORTED_DEVICES += fiberhome,hg5585f-ct-usb-sfp\n"), 2)
+            for chunk in patched.split("define Device/")[1:]:
+                lines = chunk.splitlines()
+                toks = [l.replace("SUPPORTED_DEVICES +=", "").strip()
+                        for l in lines if l.strip().startswith("SUPPORTED_DEVICES +=")]
+                self.assertEqual(len(toks), len(set(toks)), lines[0])
+            self.assertIn("SUPPORTED_DEVICES += h3c,hm2004-du\n", patched)
+            self.assertIn("SUPPORTED_DEVICES += fiberhome,hg5382a\n", patched)
+            self.assertIn("SUPPORTED_DEVICES += nokia,xg-040g-md-ubi\n", patched)
+            patched2 = sample7583.read_text()
+            self.assertEqual(patched2.count("SUPPORTED_DEVICES += nokia,xg-040g-mf\n"), 1)
+            self.assertEqual(patched2.count("SUPPORTED_DEVICES += nokia,xg-040g-mf-ubi\n"), 1)
+            # 第二次运行幂等：不再修改文件
+            before = (sample1581.read_text(), sample7583.read_text())
+            out2 = subprocess.check_output(
+                ["python3", str(script), str(sample1581), str(sample7583), "--formal"],
+                text=True,
+            )
+            self.assertIn("无需修改", out2)
+            self.assertEqual((sample1581.read_text(), sample7583.read_text()), before)
+            # 不带 --formal 时不动 hg5382a（个人版/光猫版不构建该机型）
+            sample1581.write_text(
+                "define Device/fiberhome_hg5382a\n"
+                "  DEVICE_DTS := an7581-fiberhome-hg5382a\n"
+                "endef\n"
+                "define Device/fiberhome_hg5585f-ct\n"
+                "  DEVICE_DTS := an7581-fiberhome-hg5585f-ct\n"
+                "  SUPPORTED_DEVICES += fiberhome,hg5585f-ct-usb-sfp\n"
+                "endef\n"
+                "define Device/fiberhome_hg5585f-ct-usb-sfp\n"
+                "  DEVICE_DTS := an7581-fiberhome-hg5585f-ct-usb-sfp\n"
+                "endef\n"
+                "define Device/fiberhome_hg5585f-cu\n"
+                "  DEVICE_DTS := an7581-fiberhome-hg5585f-cu\n"
+                "endef\n"
+                "define Device/fiberhome_hg5585f-cu-usb-sfp\n"
+                "  DEVICE_DTS := an7581-fiberhome-hg5585f-cu-usb-sfp\n"
+                "endef\n"
+                "define Device/nokia_xg-040g-md-ubi\n"
+                "  DEVICE_DTS := an7581-nokia_xg-040g-md-ubi\n"
+                "endef\n"
+                "define Device/nokia_xg-040g-md-ubi-usb-sfp\n"
+                "  DEVICE_DTS := an7581-nokia_xg-040g-md-ubi-usb-sfp\n"
+                "endef\n"
+                "define Device/h3c_hm2004-du\n"
+                "  DEVICE_DTS := an7581-h3c-hm2004-du\n"
+                "endef\n",
+                encoding="utf-8",
+            )
+            subprocess.check_output(
+                ["python3", str(script), str(sample1581), str(sample7583)],
+                text=True,
+            )
+            self.assertNotIn("fiberhome,hg5382a", sample1581.read_text())
+        finally:
+            for f in (sample1581, sample7583):
+                if f.exists():
+                    f.unlink()
+        for script_path in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
+            text = (REPO / script_path).read_text()
+            self.assertIn("patch-supported-devices.py", text, script_path)
+            self.assertNotIn('SUPPORTED_DEVICES += fiberhome,hg5585f-ct$|&\\n', text, script_path)
+
+    def test_r16b_extra_scripts_validate_model_and_subtarget(self):
+        for script in ("extra/prepare-personal.sh", "extra/prepare-pon.sh"):
+            text = (REPO / script).read_text()
+            self.assertIn("xg-040g-md:an7581|xg-040g-mf:an7583", text, script)
+            self.assertIn("仅支持 xg-040g-md(an7581) / xg-040g-mf(an7583)", text, script)
+
+    def test_r16b_pon_static_defaults_and_acl(self):
+        pon = (REPO / "extra/prepare-pon.sh").read_text()
+        # 光猫版改为 config_generate 出厂默认 + 静态 LuCI 配置，不再用首启脚本重置用户配置
+        self.assertIn("CG=\"$SRC/package/base-files/files/bin/config_generate\"", pon)
+        self.assertIn("ipaddr:-\"192.168.2.1\"", pon)
+        self.assertIn("set system.@system[-1].timezone='CST-8'", pon)
+        self.assertIn("ntp.aliyun.com", pon)
+        self.assertIn("option lang 'zh_cn'", pon)
+        self.assertNotIn('99-lan-ip" <<', pon)
+        self.assertNotIn('99-timezone" <<', pon)
+        self.assertNotIn('99-lang" <<', pon)
+        self.assertIn("pon-status.json", pon)
+        self.assertIn("$OVL/usr/share/rpcd/acl.d/pon-status.json", pon)
+
+    def test_r16b_build_info_reads_origin_url(self):
+        for script in ("scripts/build.sh", "extra/build-extra.sh"):
+            text = (REPO / script).read_text()
+            self.assertIn("remote get-url origin", text, script)
+            self.assertIn("${SRC_URL:-ponwrt}", text, script)
+            self.assertNotIn("pbs05/ponwrt %h %cd", text, script)
 
     def test_new_models_are_in_build_matrix(self):
         workflow = (REPO / ".github/workflows/build.yml").read_text()

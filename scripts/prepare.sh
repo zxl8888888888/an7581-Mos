@@ -868,6 +868,28 @@ QFIREHOSE
 fi
 make defconfig
 
+# WiFi 机型（HG5585F-CT/CU、H3C HM2004-DU）预检：
+#   - 确认 MT7916 WiFi / NPU 固件 / wpad 包未被 defconfig 静默丢弃
+#   - airoha-en7581-mt7916-npu-firmware 的 tdma_retry.py 在编译期需用
+#     riscv64-unknown-elf-gcc/nm/objcopy 生成 RV32 补丁代码，缺工具链会编译失败
+#     （由工作流安装 Ubuntu 包 gcc-riscv64-unknown-elf / binutils-riscv64-unknown-elf）
+case "$MODEL" in
+  hg5585f-ct|hg5585f-cu|h3c_hm2004-du)
+    for p in kmod-mt7915e kmod-mt7916-firmware airoha-en7581-mt7916-npu-firmware wpad-openssl; do
+      grep -q "^CONFIG_PACKAGE_${p}=y$" .config || {
+        echo "::error::${MODEL} 缺少 WiFi/NPU 包 ${p}（defconfig 未选中）"; exit 1; }
+    done
+    for tool in riscv64-unknown-elf-gcc riscv64-unknown-elf-nm riscv64-unknown-elf-objcopy; do
+      command -v "$tool" >/dev/null 2>&1 || {
+        echo "::error::缺少 ${tool}，无法编译 airoha-en7581-mt7916-npu-firmware"
+        echo "::error::请安装 Ubuntu 包 gcc-riscv64-unknown-elf 与 binutils-riscv64-unknown-elf"
+        exit 1
+      }
+    done
+    echo "WiFi 机型预检通过：MT7916/NPU 包齐全，RISC-V 工具链可用"
+    ;;
+esac
+
 # HG5382A 反向断言：QModem / 短信转发 / 打印服务器不得因依赖残留被带入
 if [ "$MODEL" = "hg5382a" ]; then
   # 只匹配真正的 QModem/打印“包”符号，不能误伤 qmodem_INCLUDE_* /
@@ -947,34 +969,8 @@ group "补全 image supported_devices（恢复系统内保留配置升级）"
 MK1="target/linux/airoha/image/an7581.mk"
 MK2="target/linux/airoha/image/an7583.mk"
 [ -f "$MK1" ] && [ -f "$MK2" ] || { echo "::error::缺少 airoha image 定义文件"; exit 1; }
-sed -i \
-  -e 's|^  SUPPORTED_DEVICES += fiberhome,hg5585f-ct-usb-sfp$|&\n  SUPPORTED_DEVICES += fiberhome,hg5585f-ct|' \
-  -e 's|^  SUPPORTED_DEVICES += fiberhome,hg5585f-ct$|&\n  SUPPORTED_DEVICES += fiberhome,hg5585f-ct-usb-sfp|' \
-  -e 's|^  SUPPORTED_DEVICES += fiberhome,hg5585f-cu-usb-sfp$|&\n  SUPPORTED_DEVICES += fiberhome,hg5585f-cu|' \
-  -e 's|^  SUPPORTED_DEVICES += fiberhome,hg5585f-cu$|&\n  SUPPORTED_DEVICES += fiberhome,hg5585f-cu-usb-sfp|' \
-  -e 's|^  SUPPORTED_DEVICES += nokia,xg-040g-md-ubi-usb-sfp$|&\n  SUPPORTED_DEVICES += nokia,xg-040g-md-ubi|' \
-  -e 's|^  SUPPORTED_DEVICES += nokia,xg-040g-md-ubi$|&\n  SUPPORTED_DEVICES += nokia,xg-040g-md-ubi-usb-sfp|' \
-  -e 's|^  DEVICE_DTS := an7581-h3c-hm2004-du$|&\n  SUPPORTED_DEVICES += h3c,hm2004-du|' \
-  -e 's|^  DEVICE_DTS := an7581-fiberhome-hg5382a$|&\n  SUPPORTED_DEVICES += fiberhome,hg5382a|' \
-  "$MK1"
-sed -i \
-  -e 's|^  DEVICE_DTS := an7583-nokia_xg-040g-mf-ubi$|&\n  SUPPORTED_DEVICES += nokia,xg-040g-mf-ubi|' \
-  -e 's|^  DEVICE_DTS := an7583-nokia_xg-040g-mf$|&\n  SUPPORTED_DEVICES += nokia,xg-040g-mf|' \
-  "$MK2"
-for dev in fiberhome,hg5382a fiberhome,hg5585f-ct fiberhome,hg5585f-ct-usb-sfp \
-           fiberhome,hg5585f-cu fiberhome,hg5585f-cu-usb-sfp \
-           nokia,xg-040g-md-ubi nokia,xg-040g-md-ubi-usb-sfp \
-           h3c,hm2004-du; do
-  grep -q "^  SUPPORTED_DEVICES += ${dev}\$" "$MK1" || {
-    echo "::error::AN7581 supported_devices 补全失败: ${dev}"; exit 1
-  }
-done
-for dev in nokia,xg-040g-mf nokia,xg-040g-mf-ubi; do
-  grep -q "^  SUPPORTED_DEVICES += ${dev}\$" "$MK2" || {
-    echo "::error::AN7583 supported_devices 补全失败: ${dev}"; exit 1
-  }
-done
-echo "supported_devices 补全完成（AN7581 +8 / AN7583 +2）"
+# 按设备块精确补全 SUPPORTED_DEVICES（只补缺失项、不产生重复条目，幂等）
+python3 "$REPO/scripts/patch-supported-devices.py" "$MK1" "$MK2" --formal
 endg
 
 # 严格校验：用户要求的包必须全部入选

@@ -9,6 +9,7 @@ on:
       - 'scripts/**'
       - 'package/**'
       - 'tests/**'
+      - '.github/workflows/build.yml'
   workflow_dispatch:
 
 permissions:
@@ -74,7 +75,8 @@ jobs:
                 gettext git libncurses-dev libssl-dev python3 python3-dev
                 python3-setuptools rsync swig unzip zlib1g-dev file wget curl
                 libtool-bin libelf-dev device-tree-compiler ccache
-                libglib2.0-dev libpixman-1-dev intltool quilt ecj fastjar"
+                libglib2.0-dev libpixman-1-dev intltool quilt ecj fastjar
+                gcc-riscv64-unknown-elf binutils-riscv64-unknown-elf"
           OPTS="-y --no-install-recommends -o Acquire::Retries=8 -o Acquire::http::Timeout=120 -o Acquire::https::Timeout=120"
           sudo apt-get update -o Acquire::Retries=8 || true
           for i in 1 2 3 4; do
@@ -90,6 +92,12 @@ jobs:
           done
           echo "::error::依赖安装连续 4 次失败"
           exit 1
+
+      - name: 校验 RISC-V 交叉工具链（HG5585F/HM2004 WiFi NPU 固件补丁依赖）
+        run: |
+          riscv64-unknown-elf-gcc --version | head -1
+          riscv64-unknown-elf-nm --version | head -1
+          riscv64-unknown-elf-objcopy --version | head -1
 
       - name: 恢复源码包缓存（dl）
         uses: actions/cache@v4
@@ -186,4 +194,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "HG5382A / HG5585F / XG-040G-MF / MD / XG-140G-MD 定制版 $(date +%Y%m%d-%H%M)" \
-            --notes "R16a（2026-12-19）：固件版本显示 M-OS R16a（不再 SNAPSHOT）；CPU 温控升级为 4 档守护（70/78/85°C，含最低可用频点应急档，多 thermal_zone 取 CPU/SOC 最高温）；网络优化补齐 BBR+fq pacing（kmod-sched）、conntrack hashsize 16384、RPS/RFS 流表扩容；代码修复：光猫版移除 98-dns-cache 2000 覆盖上游 8000、OAF fwx.config 默认值与 init 统一为 disable_hnat=1 且真正安装到 /etc/config/fwx（appfilter r11）、清理 .swp 交换文件、ondemand 按 policy 布局兼容。"
+            --notes "R16b（2026-12-19）：修复 HG5585F-CT 带 WiFi 编译失败（安装 gcc-riscv64-unknown-elf / binutils-riscv64-unknown-elf，满足 airoha-en7581-mt7916-npu-firmware 的 tdma_retry 补丁编译，prepare 阶段提前校验工具链与 WiFi 包）；修复光猫版保留配置升级被 99-lan-ip/99-timezone/99-lang 重置（改为 config_generate 出厂默认 + 静态 LuCI 配置并补 rpcd ACL）；supported_devices 改为按设备块精确去重补全；固件版本显示 M-OS R16b（不再 SNAPSHOT）；保留 R16a 的 4 档 CPU 温控守护、BBR+fq、RPS/RFS/XPS、NAPI/conntrack hashsize/TCP 调优与 OAF 默认配置修复。"
