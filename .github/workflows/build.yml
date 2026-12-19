@@ -193,5 +193,5 @@ jobs:
           TAG="fw-$(date +%Y%m%d-%H%M%S)-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "HG5382A / HG5585F / XG-040G-MF / MD / XG-140G-MD 定制版 $(date +%Y%m%d-%H%M)" \
-            --notes "R16b（2026-12-19）：修复 HG5585F-CT 带 WiFi 编译失败（安装 gcc-riscv64-unknown-elf / binutils-riscv64-unknown-elf，满足 airoha-en7581-mt7916-npu-firmware 的 tdma_retry 补丁编译，prepare 阶段提前校验工具链与 WiFi 包）；修复光猫版保留配置升级被 99-lan-ip/99-timezone/99-lang 重置（改为 config_generate 出厂默认 + 静态 LuCI 配置并补 rpcd ACL）；supported_devices 改为按设备块精确去重补全；固件版本显示 M-OS R16b（不再 SNAPSHOT）；保留 R16a 的 4 档 CPU 温控守护、BBR+fq、RPS/RFS/XPS、NAPI/conntrack hashsize/TCP 调优与 OAF 默认配置修复。"
+            --title "HG5382A / HG5585F-CT / XG-040G-MF / MD / XG-140G-MD 定制版 $(date +%Y%m%d-%H%M)" \
+            --notes "R16c（2026-12-19）：修复 HG5585F-CT 带 WiFi 编译失败（安装 gcc-riscv64-unknown-elf / binutils-riscv64-unknown-elf，满足 airoha-en7581-mt7916-npu-firmware 的 tdma_retry 补丁编译，prepare 阶段提前校验工具链与 WiFi 包）；修复光猫版保留配置升级被 99-lan-ip/99-timezone/99-lang 重置（改为 config_generate 出厂默认 + 静态 LuCI 配置并补 rpcd ACL）；supported_devices 改为按设备块精确去重补全；固件版本显示 M-OS R16c（不再 SNAPSHOT）；保留 R16a 的 4 档 CPU 温控守护、BBR+fq、RPS/RFS/XPS、NAPI/conntrack hashsize/TCP 调优与 OAF 默认配置修复。"

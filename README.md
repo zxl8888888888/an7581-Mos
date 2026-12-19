@@ -51,6 +51,13 @@
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
 
+## R16c 变更（2026-12-19）
+
+- 修复 R16b 的 `patch-supported-devices.py` 没有真正清理已有重复 `SUPPORTED_DEVICES` 条目：
+  现在会在补全前按设备块合并去重（保留一行），仍保持幂等和只增不删其他内容。
+- 修正 R16b 正式版 Release 标题漏写 `-CT` 的问题（`HG5585F-CT`）。
+- 版本升到 **R16c**。
+
 ## R16b 变更（2026-12-19）
 
 - **修复 HG5585F-CT 带 WiFi 编译失败**：`airoha-en7581-mt7916-npu-firmware` 的 `Build/Compile`

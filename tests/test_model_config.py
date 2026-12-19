@@ -66,8 +66,8 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r16b(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16b")
+    def test_revision_is_r16c(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16c")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -75,7 +75,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R16b-", out)
+        self.assertIn("-R16c-", out)
 
     def test_r16_firmware_version_replaces_snapshot(self):
         # patch-version.sh 必须把上游 version.mk 的 SNAPSHOT/PonWrt 默认值
@@ -97,7 +97,7 @@ class ModelConfigTest(unittest.TestCase):
                 text=True,
             )
             patched = vmf.read_text()
-            self.assertIn("VERSION_NUMBER),R16b)", patched)
+            self.assertIn("VERSION_NUMBER),R16c)", patched)
             self.assertIn("VERSION_DIST),M-OS)", patched)
             self.assertNotIn(",SNAPSHOT)", patched)
             self.assertNotIn(",PonWrt)", patched)
@@ -341,6 +341,60 @@ class ModelConfigTest(unittest.TestCase):
             text = (REPO / script_path).read_text()
             self.assertIn("patch-supported-devices.py", text, script_path)
             self.assertNotIn('SUPPORTED_DEVICES += fiberhome,hg5585f-ct$|&\\n', text, script_path)
+
+    def test_r16c_supported_devices_dedupes_existing_tokens(self):
+        import subprocess
+        import tempfile
+        script = REPO / "scripts/patch-supported-devices.py"
+        with tempfile.TemporaryDirectory() as td:
+            a = pathlib.Path(td) / "an7581.mk"
+            b = pathlib.Path(td) / "an7583.mk"
+            a_text = "".join([
+                "define Device/fiberhome_hg5585f-ct\n",
+                "  DEVICE_DTS := x\n",
+                "  SUPPORTED_DEVICES += fiberhome,hg5585f-ct fiberhome,hg5585f-ct\n",
+                "endef\n",
+                "define Device/fiberhome_hg5585f-ct-usb-sfp\n",
+                "  DEVICE_DTS := x\n",
+                "endef\n",
+                "define Device/fiberhome_hg5585f-cu\n",
+                "  DEVICE_DTS := x\n",
+                "endef\n",
+                "define Device/fiberhome_hg5585f-cu-usb-sfp\n",
+                "  DEVICE_DTS := x\n",
+                "endef\n",
+                "define Device/nokia_xg-040g-md-ubi\n",
+                "  DEVICE_DTS := x\n",
+                "endef\n",
+                "define Device/nokia_xg-040g-md-ubi-usb-sfp\n",
+                "  DEVICE_DTS := x\n",
+                "endef\n",
+                "define Device/h3c_hm2004-du\n",
+                "  DEVICE_DTS := x\n",
+                "endef\n",
+                "define Device/fiberhome_hg5382a\n",
+                "  DEVICE_DTS := x\n",
+                "endef\n",
+            ])
+            a.write_text(a_text, encoding="utf-8")
+            b.write_text(
+                "define Device/nokia_xg-040g-mf\n"
+                "  DEVICE_DTS := x\n"
+                "endef\n"
+                "define Device/nokia_xg-040g-mf-ubi\n"
+                "  DEVICE_DTS := x\n"
+                "endef\n",
+                encoding="utf-8",
+            )
+            subprocess.check_output(["python3", str(script), str(a), str(b), "--formal"], text=True)
+            patched = a.read_text()
+            # 每个设备块的 SUPPORTED_DEVICES token 必须唯一
+            for chunk in patched.split("define Device/")[1:]:
+                toks = []
+                for line in chunk.splitlines():
+                    if line.strip().startswith("SUPPORTED_DEVICES +="):
+                        toks += line.split("+=", 1)[1].split()
+                self.assertEqual(len(toks), len(set(toks)), chunk)
 
     def test_r16b_extra_scripts_validate_model_and_subtarget(self):
         for script in ("extra/prepare-personal.sh", "extra/prepare-pon.sh"):

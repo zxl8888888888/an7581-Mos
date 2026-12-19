@@ -69,9 +69,30 @@ def block_tokens(lines, start, end):
     return tokens, lines_idx
 
 
+def dedupe_blocks(lines):
+    """把同一设备块内重复的 SUPPORTED_DEVICES token 合并去重（保持一行）。"""
+    changed = False
+    blocks = find_blocks(lines)
+    for _dev, (start, end) in sorted(blocks.items(), key=lambda item: item[1][0], reverse=True):
+        tokens, sup_idx = block_tokens(lines, start, end)
+        if not sup_idx or len(tokens) == len(set(tokens)):
+            continue
+        unique = list(dict.fromkeys(tokens))
+        anchor = sup_idx[0]
+        indent = lines[anchor][: len(lines[anchor]) - len(lines[anchor].lstrip())]
+        for idx in reversed(sup_idx[1:]):
+            del lines[idx]
+        lines[anchor] = f"{indent}SUPPORTED_DEVICES += {' '.join(unique)}\n"
+        changed = True
+    return lines, changed
+
+
 def patch_file(path, rules):
     p = pathlib.Path(path)
     lines = p.read_text(encoding="utf-8").splitlines(keepends=True)
+    lines, deduped = dedupe_blocks(lines)
+    if deduped:
+        p.write_text("".join(lines), encoding="utf-8")
     blocks = find_blocks(lines)
     inserts = []  # (after_index, new_line)
     added = {}
@@ -116,7 +137,7 @@ def patch_file(path, rules):
         if missing:
             raise SystemExit(f"{p}: Device/{dev} 仍缺少 SUPPORTED_DEVICES: {' '.join(missing)}")
         total += len(required)
-    return added
+    return added, deduped
 
 
 def main():
@@ -135,12 +156,15 @@ def main():
         if not f.is_file():
             raise SystemExit(f"缺少 image 定义文件: {f}")
 
-    a1 = patch_file(an7581, rules1581)
-    a2 = patch_file(an7583, AN7583_RULES)
-    for f, added in ((an7581, a1), (an7583, a2)):
+    a1, d1 = patch_file(an7581, rules1581)
+    a2, d2 = patch_file(an7583, AN7583_RULES)
+    for f, added, deduped in ((an7581, a1, d1), (an7583, a2, d2)):
         if added:
             print(f"{f.name}: 补全 {len(added)} 个设备块 -> " +
-                  ", ".join(f"{dev}(+{len(toks)})" for dev, toks in added.items()))
+                  ", ".join(f"{dev}(+{len(toks)})" for dev, toks in added.items()) +
+                  ("；已清理重复项" if deduped else ""))
+        elif deduped:
+            print(f"{f.name}: 已清理 SUPPORTED_DEVICES 重复项")
         else:
             print(f"{f.name}: SUPPORTED_DEVICES 已完整，无需修改")
     print(f"supported_devices 校验通过（AN7581 {len(rules1581)} 个设备块 / "
