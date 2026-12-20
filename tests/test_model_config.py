@@ -66,8 +66,8 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r16d(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16d")
+    def test_revision_is_r16e(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16e")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -75,7 +75,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R16d-", out)
+        self.assertIn("-R16e-", out)
 
     def test_r16_firmware_version_replaces_snapshot(self):
         # patch-version.sh 必须把上游 version.mk 的 SNAPSHOT/PonWrt 默认值
@@ -97,7 +97,7 @@ class ModelConfigTest(unittest.TestCase):
                 text=True,
             )
             patched = vmf.read_text()
-            self.assertIn("VERSION_NUMBER),R16d)", patched)
+            self.assertIn("VERSION_NUMBER),R16e)", patched)
             self.assertIn("VERSION_DIST),M-OS)", patched)
             self.assertNotIn(",SNAPSHOT)", patched)
             self.assertNotIn(",PonWrt)", patched)
@@ -217,9 +217,11 @@ class ModelConfigTest(unittest.TestCase):
         self.assertIn('"weather"', controller)
         self.assertIn("api.open-meteo.com", controller)
         self.assertIn("myos-weather-cache", controller)
+        self.assertIn("m-weather-refresh", home)
 
     def test_r16d_openclash_update_and_load_patch(self):
-        self.assertIn('MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.35}"', self.prepare)
+        # R16e 回退 Mihomo 1.19.33 修复代理失效；仍保留 Lua 加载优化
+        self.assertIn('MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.33}"', self.prepare)
         self.assertIn("patch-openclash-speed.py", self.prepare)
         personal = (REPO / "extra/prepare-personal.sh").read_text()
         self.assertIn("patch-openclash-speed.py", personal)
@@ -227,6 +229,30 @@ class ModelConfigTest(unittest.TestCase):
         self.assertIn("pure-Lua", patch)
         self.assertIn("luci-app-openclash", patch)
         self.assertTrue((REPO / "scripts/patch-openclash-speed.py").exists())
+
+    def test_r16e_mf_temperature_display_all_zones(self):
+        controller = (REPO / "package/luci-theme-myos-new/root/usr/lib/lua/luci/controller/myos_new.lua").read_text()
+        prepare = self.prepare
+        tempinfo = (REPO / "config/overlay/sbin/tempinfo").read_text()
+        self.assertIn("read_cpu_temp", controller)
+        self.assertIn("thermal_zone%d", controller)
+        self.assertIn("/sys/class/thermal/thermal_zone*/temp", prepare)
+        self.assertIn("L.isObject(data[11])", prepare)
+        self.assertIn("for t in /sys/class/thermal/thermal_zone*/temp", tempinfo)
+        self.assertIn("CPU/SOC", tempinfo)
+
+    def test_r16e_only_myos_theme(self):
+        for seed in ("config/seed.config", "extra/seed-personal.config", "extra/seed-pon.config"):
+            text = (REPO / seed).read_text()
+            self.assertIn("CONFIG_PACKAGE_luci-theme-myos-new=y", text, seed)
+            self.assertNotIn("CONFIG_PACKAGE_luci-theme-argon=y", text, seed)
+        for script in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
+            text = (REPO / script).read_text()
+            self.assertIn("mediaurlbase '/luci-static/myos-new'", text, script)
+            self.assertIn("luci-theme-myos-new", text, script)
+        # 个人版/光猫版也要把本地 MYOS 主题拷入构建树
+        for script in ("extra/prepare-personal.sh", "extra/prepare-pon.sh"):
+            self.assertIn('cp -a "$REPO/package/luci-theme-myos-new" "$SRC/package/"', (REPO / script).read_text(), script)
 
     def test_r16d_mf_skips_cpu_thermal_only(self):
         installer = (REPO / "scripts/install-tuning.sh").read_text()

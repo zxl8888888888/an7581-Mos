@@ -18,18 +18,7 @@ do
 \tend
 end
 '''
-NEW = '''-- m-os-openclash-speed: pure-Lua legacy-section check; only call sed when needed.
-do
-\tlocal function legacy(path)
-\t\tlocal data = fs.readfile(path)
-\t\treturn data and (data:match("^config proxy%-groups") or data:match("^config proxy%-providers")
-\t\t\tor data:match("\\nconfig proxy%-groups") or data:match("\\nconfig proxy%-providers"))
-\tend
-\tif legacy("/etc/config/openclash") or legacy("/tmp/.uci/openclash") then
-\t\trequire("luci.sys").call("sed -i 's/^config proxy-groups/config proxy_groups/;s/^config proxy-providers/config proxy_providers/' /etc/config/openclash /tmp/.uci/openclash 2>/dev/null")
-\tend
-end
-'''
+NEW = '-- m-os-openclash-speed: pure-Lua legacy-section check; only call sed when needed.\ndo\n\tlocal function legacy(path)\n\t\tlocal data = fs.readfile(path)\n\t\treturn data and (data:find("config proxy-groups", 1, true) or data:find("config proxy-providers", 1, true))\n\tend\n\tif legacy("/etc/config/openclash") or legacy("/tmp/.uci/openclash") then\n\t\trequire("luci.sys").call("sed -i \'s/^config proxy-groups/config proxy_groups/;s/^config proxy-providers/config proxy_providers/\' /etc/config/openclash /tmp/.uci/openclash 2>/dev/null")\n\tend\nend\n'
 
 def main():
     if len(sys.argv) != 2:

@@ -1,9 +1,25 @@
 #!/bin/sh
-# LuCI 概览页「Temperature」数据源：rpcd 调用 /sbin/tempinfo
-# airoha 内核已启用 CONFIG_AIROHA_THERMAL，thermal_zone0 即 CPU 温度
-T="/sys/class/thermal/thermal_zone0/temp"
-if [ -r "$T" ]; then
-	awk '{printf "CPU: %.1f°C", $1 / 1000}' "$T"
+# LuCI 概览页「CPU 温度」数据源：rpcd 调用 /sbin/tempinfo
+# 遍历所有 thermal_zone，优先 CPU/SOC 类型，避免 040G-MF 等机型
+# 的 CPU 温度不在 thermal_zone0 时整个温度行消失。
+best=""; fallback=""
+for t in /sys/class/thermal/thermal_zone*/temp; do
+	[ -r "$t" ] || continue
+	v="$(cat "$t" 2>/dev/null)"
+	case "$v" in ''|*[!0-9]*) continue ;; esac
+	[ "$v" -gt 0 ] 2>/dev/null || continue
+	if [ -z "$fallback" ] || [ "$v" -gt "$fallback" ]; then fallback="$v"; fi
+	z="${t%/temp}"
+	type="$(cat "$z/type" 2>/dev/null | tr 'A-Z' 'a-z')"
+	case "$type" in
+		*cpu*|*soc*|*airoha*|*core*|*package*|*tsens*)
+			if [ -z "$best" ] || [ "$v" -gt "$best" ]; then best="$v"; fi
+			;;
+	esac
+done
+[ -n "$best" ] || best="$fallback"
+if [ -n "$best" ]; then
+	awk -v v="$best" 'BEGIN { printf "CPU: %.1f°C", v / 1000 }'
 else
 	printf '%s' "N/A"
 fi

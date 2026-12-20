@@ -2,7 +2,7 @@
 # 个人光猫专版（xg-040g-md / xg-040g-mf）云端构建准备：
 # 全新克隆 pbs05/ponwrt；只保留 PON/ONU 核心 + NPU 加速/超频 + 网络加速。
 # 不含 QModem、短信转发、USB 4G/5G 模组驱动、OpenClash、SSR-Plus、NAS、
-# 脚本环境与额外主题（使用 LuCI 默认 bootstrap 主题 + 简体中文）。
+# 脚本环境与其他主题（仅保留默认 MYOS-NEW UI 面板 + 简体中文）。
 # 由 .github/workflows/build-pon.yml 调用，运行在 GitHub-hosted runner 上。
 set -euo pipefail
 
@@ -85,6 +85,10 @@ FEEDS
 cat feeds.conf
 ./scripts/feeds update -a
 ./scripts/feeds install -a
+# R16e：光猫版也仅保留默认 MYOS-NEW UI 面板
+rm -rf "$SRC/package/luci-theme-myos-new"
+mkdir -p "$SRC/package"
+cp -a "$REPO/package/luci-theme-myos-new" "$SRC/package/"
 endg
 
 # ---------------------------------------------------------------
@@ -137,10 +141,11 @@ mkdir -p "$OVL/etc/config"
 LCFG="$SRC/feeds/luci/modules/luci-base/root/etc/config/luci"
 [ -f "$LCFG" ] || { echo "::error::luci-base 默认 config 未找到"; exit 1; }
 cp "$LCFG" "$OVL/etc/config/luci"
-sed -i "s|option lang 'auto'|option lang 'zh_cn'|" "$OVL/etc/config/luci"
-grep -q "option lang 'zh_cn'" "$OVL/etc/config/luci" || {
-  echo "::error::luci 静态配置（简体中文）生成失败"; exit 1; }
-echo "LuCI 静态配置：简体中文（默认 bootstrap 主题）"
+sed -i "s|option lang 'auto'|option lang 'zh_cn'|; s|option mediaurlbase .*|option mediaurlbase '/luci-static/myos-new'|" "$OVL/etc/config/luci"
+grep -q "option lang 'zh_cn'" "$OVL/etc/config/luci" && \
+grep -q "mediaurlbase '/luci-static/myos-new'" "$OVL/etc/config/luci" || {
+  echo "::error::luci 静态配置（简体中文 / MYOS 主题）生成失败"; exit 1; }
+echo "LuCI 静态配置：简体中文（唯一 MYOS-NEW 主题）"
 
 # 3.1 概览页频率/温度显示：数据源脚本 /sbin/cpuinfo、/sbin/tempinfo 由 autocore 包
 #     与本仓库 overlay 双保险提供（overlay 优先），rpcd ACL 也由 autocore 提供，
@@ -528,10 +533,10 @@ fi
 # 6) 严格校验：光猫专版正反向双向校验
 # ---------------------------------------------------------------
 group "校验个人光猫专版包集合"
-# 正向：必须全部入选（PON/ONU 核心 + NPU/超频 + 中文 + BBR）
+# 正向：必须全部入选（PON/ONU 核心 + NPU/超频 + 中文 + BBR + 唯一 MYOS 主题）
 for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-debug zoneinfo-core zoneinfo-asia \
          luci-app-airoha-npu \
-         luci-i18n-base-zh-cn kmod-tcp-bbr kmod-sched autocore; do
+         luci-theme-myos-new luci-i18n-base-zh-cn kmod-tcp-bbr kmod-sched autocore; do
   if ! grep -q "^CONFIG_PACKAGE_${p}=y$" .config; then
     echo "::error::个人光猫专版缺少 ${p}"
     exit 1

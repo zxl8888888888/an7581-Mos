@@ -28,8 +28,8 @@
 - 常用插件：SmartDNS / UPnP / SQM 智能队列（全中文）
 - EIP93 硬件加密引擎 + cryptodev、**CPU AES 硬件加速（ARMv8 Crypto Extensions / NEON 位切片，仅 XG-040G-MF）**、CPU 超频（devmem 路径）、airoha NPU 界面
 - 概览页 CPU 频率 / 温度 / 编译时间全部正常显示（autocore + 直读内核节点）
-- 固件版本显示 **M-OS R16d**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
-- 中文界面（luci-i18n-zh-cn）、Argon 主题、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16b 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
+- 固件版本显示 **M-OS R16e**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
+- 中文界面（luci-i18n-zh-cn）、仅保留默认 MYOS-NEW UI 面板（R16e 删除 Argon 等其他主题）、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16b 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
 - HG5585F-CT 带 WiFi 构建依赖 `gcc-riscv64-unknown-elf` / `binutils-riscv64-unknown-elf`（编译 MT7916 NPU 固件补丁），工作流已自动安装并在 prepare 阶段预检
 - QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
 
@@ -50,6 +50,19 @@
   ```
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
+
+## R16e 变更（2026-12-20）
+
+- 修复 R16d 更新后 OpenClash 代理失效：
+  - 回退 Mihomo 内核到 R16c 已验证的 **v1.19.33**（R16d 的 v1.19.35 与 OpenClash 0.48.002 组合存在代理兼容问题）
+  - 保留 OpenClash Lua 加载优化，并将旧配置迁移检测改为纯字符串查找，避免漏检
+- 修复 xg-040g-mf CPU 温度不显示：
+  - 首页与 LuCI 状态页不再只读 `thermal_zone0`，改为遍历全部 `thermal_zone*`，优先 CPU/SOC 类型并取有效最大值
+  - `/sbin/tempinfo` 同步改为全温区读取
+  - xg-040g-mf 仍不启用 CPU 温度优化（温控脚本保持移除），仅修复显示
+- 首页天气卡片增加独立的 **刷新按钮**；点击卡片仍可手动刷新
+- UI 面板清理：所有固件版本仅保留默认 **MYOS-NEW** 主题，删除 Argon 及其他主题；个人版/光猫版同步改为 MYOS-NEW 默认
+- 版本升到 **R16e**，正式版批次仍为 **B27**
 
 ## R16d 变更（2026-12-20）
 
@@ -183,7 +196,7 @@
   - 首页卡片：CPU/内存/温度/存储、网口、流量、无线、版本等
   - 深色毛玻璃/浅色、手机导航、侧栏搜索、全局通知
   - 适配未知机型为通用设备标记；本固件三机型均按 generic 展示
-- 原 Argon 主题保留为回退，可在「系统 → 系统 → 语言和界面 → 设计」切换。
+- 原 Argon 主题已由 R16e 删除，固件仅保留默认 MYOS-NEW 面板。
 - 默认主题写入 `/etc/config/luci`，并由主题自带的 `99-myos-new` 首启注册。
 - 版本升到 **R12**。
 

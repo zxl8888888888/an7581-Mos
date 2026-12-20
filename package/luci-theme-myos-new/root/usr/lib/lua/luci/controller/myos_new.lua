@@ -876,6 +876,22 @@ function snapshot()
         local s = perf.read(path)
         return s and s:gsub("%s+$", "") or ""
     end
+    local function read_cpu_temp()
+        local best, fallback
+        for i=0,15 do
+            local base = string.format("/sys/class/thermal/thermal_zone%d", i)
+            local value = tonumber(rd(base .. "/temp"))
+            if value and value > 0 then
+                if not fallback or value > fallback then fallback = value end
+                local kind = rd(base .. "/type"):lower()
+                if kind:match("cpu") or kind:match("soc") or kind:match("airoha")
+                    or kind:match("core") or kind:match("package") or kind:match("tsens") then
+                    if not best or value > best then best = value end
+                end
+            end
+        end
+        return best or fallback
+    end
     local function call(object, method, args)
         if not bus then errors[object] = "无法连接 ubus"; return {} end
         local ok, data = pcall(bus.call, bus, object, method, args or {})
@@ -1057,7 +1073,7 @@ function snapshot()
     end
     for _,c in pairs(clients) do append(result.clients,c) end
     table.sort(result.clients,function(a,b) return a.mac<b.mac end)
-    local cpu_temp=tonumber(rd("/sys/class/thermal/thermal_zone0/temp"))
+    local cpu_temp=read_cpu_temp()
     if cpu_temp then table.insert(result.temperatures,1,{name="CPU",value=cpu_temp/1000}) end
     local cachepath="/tmp/infocd/cache/cpestatus"
     local cache=cached(cachepath)

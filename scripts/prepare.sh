@@ -6,7 +6,8 @@ set -euo pipefail
 MODEL="${1:?缺少机型名}"
 PROFILE="${2:?缺少 target profile}"
 SUBTARGET="${3:-an7581}"
-MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.35}"
+# R16e：Mihomo v1.19.35 与 OpenClash 0.48.002 组合出现代理失效，回退到 R16c 已验证的 v1.19.33
+MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.33}"
 
 REPO="${GITHUB_WORKSPACE:?缺少 GITHUB_WORKSPACE}"
 SRC="$REPO/ponwrt"
@@ -208,16 +209,16 @@ echo "OAF 源码已注入；特征库 887 应用，sha256=$FEATURE_SHA"
 endg
 
 # ---------------------------------------------------------------
-# 2.5a) 主题策略（R12）：移植 MYOS-NEW 通用 UI 面板，作为默认主题；
-#       Argon 保留为回退（不删除 feed 包）。MYOS-NEW 的 99-myos-new
-#       uci-defaults 会在首启注册并选中 /luci-static/myos-new。
+# 2.5a) 主题策略（R16e）：只保留默认 MYOS-NEW UI 面板，删除 Argon 等
+#       其他主题；MYOS-NEW 的 99-myos-new 会首启注册并选中 MYOS。
 # ---------------------------------------------------------------
-group "主题策略：默认 MYOS-NEW UI 面板（Argon 回退）"
-grep -q "CONFIG_PACKAGE_luci-theme-argon=y" "$SEED" || {
-  echo "::error::seed 缺少 luci-theme-argon（回退主题包）"; exit 1; }
+group "主题策略：仅保留默认 MYOS-NEW UI 面板"
 grep -q "CONFIG_PACKAGE_luci-theme-myos-new=y" "$SEED" || {
   echo "::error::seed 缺少 luci-theme-myos-new（MYOS UI 面板）"; exit 1; }
-echo "默认主题：MYOS-NEW；Argon 回退"
+if grep -q "CONFIG_PACKAGE_luci-theme-argon=y" "$SEED"; then
+  echo "::error::seed 仍包含 Argon 主题，R16e 仅允许 MYOS-NEW"; exit 1
+fi
+echo "唯一主题：MYOS-NEW（已删除 Argon 等其他 UI 面板）"
 endg
 
 # ---------------------------------------------------------------
@@ -283,7 +284,7 @@ mkdir -p "$OVL/etc/uci-defaults" "$OVL/etc/openclash/core" "$OVL/etc/config"
 # ---------------------------------------------------------------
 group "静态配置文件化（luci / system / firewall / dhcp）"
 
-# 3.0.1 LuCI：简体中文 + MYOS-NEW 默认主题（Argon 保留为回退）
+# 3.0.1 LuCI：简体中文 + 唯一 MYOS-NEW 默认主题（R16e 已移除 Argon）
 LCFG="$SRC/feeds/luci/modules/luci-base/root/etc/config/luci"
 [ -f "$LCFG" ] || { echo "::error::luci-base 默认 config 未找到"; exit 1; }
 cp "$LCFG" "$OVL/etc/config/luci"
@@ -467,7 +468,7 @@ return baseclass.extend({
 			L.resolveDefault(fs.read('/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq'), ''),
 			L.resolveDefault(fs.read('/sys/devices/system/cpu/cpufreq/cpu0/cpuinfo_cur_freq'), ''),
 			L.resolveDefault(fs.exec('/bin/sh', ['-c', '/sbin/cpufreq_real 2>/dev/null']), {}),
-			L.resolveDefault(fs.read('/sys/class/thermal/thermal_zone0/temp'), ''),
+			L.resolveDefault(fs.exec('/bin/sh', ['-c', 'cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -n | tail -n 1']), {}),
 			L.resolveDefault(fs.read('/sys/kernel/debug/ppe/entries'), ''),
 			uci.load('system')
 		]);
@@ -485,7 +486,7 @@ return baseclass.extend({
 		    freqk2      = parseInt(data[8], 10),
 		    freqk3      = parseInt(data[9], 10),
 		    freqk0      = (L.isObject(data[10]) && typeof data[10].stdout == 'string') ? parseInt(data[10].stdout, 10) : 0,
-		    tempk       = parseInt(data[11], 10) || 0,
+		    tempk       = (L.isObject(data[11]) && typeof data[11].stdout == 'string') ? (parseInt(data[11].stdout, 10) || 0) : (parseInt(data[11], 10) || 0),
 		    ppeRaw      = (typeof data[12] == 'string') ? data[12] : '';
 
 		luciversion = luciversion.branch + ' ' + luciversion.revision;
@@ -526,8 +527,8 @@ return baseclass.extend({
 		   一律视为读失败隐藏该行，不渲染 0/0 误报（真空表读出的也是空串） */
 		var ppestr = ppeRaw ? parsePpeEntries(ppeRaw) : null;
 
-		/* 温度：直读 thermal_zone0（毫摄氏度，cpu-thermal 区）走 fs.read
-		   通道，独立一行只显示一遍，架构行不带温度；无效读数整行隐藏 */
+		/* 温度：读取所有 thermal_zone 的最大值（兼容 CPU 温度不在 zone0 的 MF）
+		   走 /bin/sh fs.exec，独立一行只显示一遍；无效读数整行隐藏 */
 		var tempstr = (tempk > 0 && tempk < 150000) ? 'CPU: ' + (tempk / 1000).toFixed(1) + '°C' : null;
 
 		/* 固件编译时间：编译时注入（占位符用 indexOf 检测，避免 sed 误伤本行） */
@@ -728,10 +729,8 @@ WIFI
     sed -i "s/__SSID__/${SSID}/g" "$OVL/etc/uci-defaults/99-wifi"
     ;;
 esac
-# 3.4 默认简体中文 + 默认主题 Argon —— 已由 3.0.1 静态配置文件化
-#     （files/etc/config/luci，首启即终态）；Argon 包自带 30- 迁移脚本
-#     的写入值与静态文件一致（mediaurlbase=argon），即使后 commit 也幂等，
-#     原 99-lang-theme / 30_luci-theme-argon 两个脚本删除，race 根除。
+# 3.4 默认简体中文 + 唯一 MYOS 主题 —— 已由 3.0.1 静态配置文件化
+#     （files/etc/config/luci，首启即终态）；R16e 已移除 Argon 及其迁移脚本。
 # 3.5 远程访问：ddnsto 已按用户要求移除（2026-12-03），不再生成 99-ddnsto
 [ ! -e "$OVL/etc/uci-defaults/99-ddnsto" ] || {
   echo "::error::99-ddnsto 首启脚本不应存在（用户要求不集成 ddnsto）"; exit 1; }
@@ -986,7 +985,7 @@ for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-d
          luci-app-airoha-npu luci-app-openclash \
          luci-app-cpufreq \
          zoneinfo-core zoneinfo-asia \
-         luci-theme-argon luci-theme-myos-new luci-i18n-base-zh-cn \
+         luci-theme-myos-new luci-i18n-base-zh-cn \
          usb-modeswitch kmod-usb-net-qmi-wwan chat comgt \
          kmod-usb-serial-sierrawireless kmod-mtk-t7xx \
          autocore kmod-crypto-hw-eip93 kmod-cryptodev openssl-util \
@@ -1003,6 +1002,12 @@ for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-d
     exit 1
   fi
 done
+# 主题反向校验：R16e 只允许默认 MYOS-NEW，其他主题不得被 feeds 依赖带入
+if grep -Eq '^CONFIG_PACKAGE_(luci-theme-argon|luci-theme-aurora|luci-theme-vantage|luci-app-aurora-config|luci-app-vantage)=y$' .config; then
+  echo "::error::正式版仅允许 MYOS-NEW，检测到其他 UI 主题"
+  grep -E '^CONFIG_PACKAGE_.*(theme|aurora|vantage)' .config || true
+  exit 1
+fi
 # QFirehose is mandatory for HG5585F CT only; fail early if feeds/defconfig drop it.
 if [[ "$MODEL" == "hg5585f-ct" ]]; then
   grep -Fq "CONFIG_PACKAGE_qmodem_INCLUDE_ADD_QFIREHOSE_SUPPORT=y" .config || {
@@ -1047,7 +1052,7 @@ if ! grep -q "^CONFIG_LUCI_LANG_zh_Hans=y$" .config; then
   echo "::error::缺少 CONFIG_LUCI_LANG_zh_Hans，中文翻译包不会生效"
   exit 1
 fi
-echo "关键包校验通过（含中文 / Argon 主题）"
+echo "关键包校验通过（含中文 / 仅 MYOS-NEW 主题）"
 grep -E '^CONFIG_TARGET_(BOARD|SUBTARGET|PROFILE)' .config
 endg
 

@@ -59,7 +59,7 @@ jobs:
             subtarget: an7581
     env:
       FORCE_UNSAFE_CONFIGURE: "1"
-      # 正式版固件批次（R16d 起 B27）
+      # 正式版固件批次（R16e 起 B27）
       FW_BATCH: "B27"
     steps:
       - name: 检出本仓库（配置与脚本）
@@ -196,4 +196,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "HG5382A / HG5585F-CT / XG-040G-MF / MD / XG-140G-MD 定制版 $(date +%Y%m%d-%H%M)" \
-            --notes "R16d（2026-12-20）：首页左下角新增天气卡片（自动 IP 定位，温度/天气/城市/湿度/高低温/更新时间，30 分钟刷新，失败 5 分钟重试，点击手动刷新）；OpenClash 上游 0.48.002 已是最新，Mihomo 内核更新到 v1.19.35，luci.openclash 加载检查由每次 grep/sed 改为纯 Lua；仅 xg-040g-mf 移除 CPU 温度优化（其他机型不变）；正式版批次 B27；保留 5 机型、OAF 887 特征库、R16b 工具链与光猫版默认值修复。"
+            --notes "R16e（2026-12-20）：修复更新后 OpenClash 代理失效（Mihomo 回退 v1.19.33，OpenClash 0.48.002；Lua 加载优化迁移检查加固）；修复 xg-040g-mf CPU 温度不显示（全 thermal_zone 读取，首页/LuCI/温度脚本；MF 仍不启用 CPU 温控）；天气卡片增加手动刷新按钮；所有版本仅保留默认 MYOS-NEW UI 面板，删除 Argon 等其他主题；版本 R16e，正式版批次 B27。" || true

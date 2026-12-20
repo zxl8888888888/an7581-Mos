@@ -78,6 +78,10 @@ cat feeds.conf
 OCLUA="$SRC/feeds/luci/applications/luci-app-openclash/luasrc/openclash.lua"
 [ -f "$OCLUA" ] || { echo "::error::缺少 luci-app-openclash 源码: $OCLUA"; exit 1; }
 python3 "$REPO/scripts/patch-openclash-speed.py" "$OCLUA"
+# R16e：个人版也仅保留默认 MYOS-NEW UI 面板
+rm -rf "$SRC/package/luci-theme-myos-new"
+mkdir -p "$SRC/package"
+cp -a "$REPO/package/luci-theme-myos-new" "$SRC/package/"
 endg
 
 # ---------------------------------------------------------------
@@ -161,18 +165,16 @@ fi
 endg
 
 # ---------------------------------------------------------------
-# 2.4e) 主题策略（2026-11-26 调整）：mac 主题整体移除，默认主题改为
-#       Argon（jerrykuku 官方 v3.1.4，immortalwrt/luci feed 同步维护，OP 最火主题）。
-#       feed argon 自带的 30- 抢默认脚本仍由 files 覆盖废掉（见 3.4a），
-#       默认统一由 99-lang-theme 指定，避免并行 commit race。
-group "主题策略：默认 Argon（mac 已移除）"
-grep -q "CONFIG_PACKAGE_luci-theme-argon=y" "$SEED" || {
-  echo "::error::seed 缺少 luci-theme-argon（默认主题包）"; exit 1; }
-PW_THEME_MK="$SRC/feeds/luci/themes/luci-theme-argon/Makefile"
-grep -q "PKG_VERSION:=3" "$PW_THEME_MK" 2>/dev/null || \
-  grep -q "LUCI_TITLE" "$PW_THEME_MK" 2>/dev/null || {
-  echo "::warning::feed argon Makefile 结构异常，仅告警不阻塞"; }
-echo "默认主题：Argon（feed 版）"
+# 2.4e) 主题策略（R16e）：个人版也仅保留默认 MYOS-NEW UI 面板，
+#       删除 Argon 等其他主题。
+# ---------------------------------------------------------------
+group "主题策略：仅保留默认 MYOS-NEW UI 面板"
+grep -q "CONFIG_PACKAGE_luci-theme-myos-new=y" "$SEED" || {
+  echo "::error::seed 缺少 luci-theme-myos-new（MYOS UI 面板）"; exit 1; }
+if grep -q "CONFIG_PACKAGE_luci-theme-argon=y" "$SEED"; then
+  echo "::error::seed 仍包含 Argon 主题，R16e 仅允许 MYOS-NEW"; exit 1
+fi
+echo "唯一主题：MYOS-NEW（个人版 Argon 已移除）"
 endg
 
 # 2.4c) autocore 重新引入：fork 主页温度/频率/架构 rpcd 读数的 ACL（luci-mod-status-autocore.json）
@@ -244,13 +246,13 @@ mkdir -p "$OVL/etc/uci-defaults" "$OVL/etc/config"
 # ---------------------------------------------------------------
 group "静态配置文件化（luci / system / firewall / dhcp）"
 
-# 3.0.1 LuCI：简体中文 + Argon 默认主题（替代 99-lang-theme / 30_luci-theme-argon）
+# 3.0.1 LuCI：简体中文 + 唯一 MYOS-NEW 默认主题（R16e 移除 Argon）
 LCFG="$SRC/feeds/luci/modules/luci-base/root/etc/config/luci"
 [ -f "$LCFG" ] || { echo "::error::luci-base 默认 config 未找到"; exit 1; }
 cp "$LCFG" "$OVL/etc/config/luci"
-sed -i "s|option lang 'auto'|option lang 'zh_cn'|; s|option mediaurlbase .*|option mediaurlbase '/luci-static/argon'|" "$OVL/etc/config/luci"
+sed -i "s|option lang 'auto'|option lang 'zh_cn'|; s|option mediaurlbase .*|option mediaurlbase '/luci-static/myos-new'|" "$OVL/etc/config/luci"
 grep -q "option lang 'zh_cn'" "$OVL/etc/config/luci" && \
-grep -q "mediaurlbase '/luci-static/argon'" "$OVL/etc/config/luci" || {
+grep -q "mediaurlbase '/luci-static/myos-new'" "$OVL/etc/config/luci" || {
   echo "::error::luci 静态配置生成失败"; exit 1; }
 
 # 3.0.2 system：Asia/Shanghai + 国内 NTP + hostname 固化机型名（替代 99-timezone）
@@ -736,10 +738,8 @@ uci commit sms_forwarder
 exit 0
 SMSF
 
-# 3.4 默认简体中文 + 默认主题 Argon —— 已由 3.0.1 静态配置文件化
-#     （files/etc/config/luci，首启即终态）；Argon 包自带 30- 迁移脚本
-#     的写入值与静态文件一致（mediaurlbase=argon），即使后 commit 也幂等，
-#     原 99-lang-theme / 30_luci-theme-argon 两个脚本删除，race 根除。
+# 3.4 默认简体中文 + 默认主题 MYOS —— 已由 3.0.1 静态配置文件化
+#     （files/etc/config/luci，首启即终态）；R16e 已移除 Argon 及其迁移脚本。
 chmod +x "$OVL/etc/uci-defaults/"*
 endg
 
@@ -873,7 +873,7 @@ for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-d
          luci-app-qmodem-ttlfw4 \
          sms-forwarder-next \
          luci-app-airoha-npu \
-         luci-app-openclash luci-app-passwall luci-i18n-base-zh-cn luci-theme-argon \
+         luci-app-openclash luci-app-passwall luci-i18n-base-zh-cn luci-theme-myos-new \
          xray-core \
          zoneinfo-core zoneinfo-asia \
          luci-app-librespeed librespeed-go \
@@ -912,7 +912,7 @@ done
 # 反向：确认精简目标确实不在固件里
 # （EIP93/cryptodev/cpufreq 已按用户要求重新引入；Tailscale 已按用户要求移除，换 ddnsto；
 #   PassWall 内核按用户要求只内置 Xray，SingBox 必须不在）
-for p in luci-theme-mac luci-theme-aurora luci-app-aurora-config luci-theme-vantage \
+for p in luci-theme-argon luci-theme-mac luci-theme-aurora luci-app-aurora-config luci-theme-vantage \
          luci-app-vantage luci-app-passwall2 luci-app-ssr-plus \
          tailscale luci-app-tailscale \
          luci-app-qmodem luci-app-qmodem-sms luci-app-qmodem-mwan \

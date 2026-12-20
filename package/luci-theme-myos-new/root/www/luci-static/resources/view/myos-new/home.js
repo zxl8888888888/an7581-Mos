@@ -558,10 +558,15 @@ return view.extend({
  },
  renderWeather:function(){
   if(!this.parts?.weather)return;
+  const refreshButton=()=>{
+   const button=E('button',{type:'button',class:'m-weather-refresh','aria-label':'刷新天气'},'刷新');
+   button.addEventListener('click',event=>{event.stopPropagation();this.loadWeather(true);});
+   return button;
+  };
   const data=this.weatherData;
   if(!data){
    this.parts.weather.replaceChildren(card('天气','◈',node('div','m-weather-empty',
-    this.weatherError?('天气暂不可用，5 分钟后自动重试'):'正在定位并获取天气…')));
+    this.weatherError?('天气暂不可用，5 分钟后自动重试'):'正在定位并获取天气…'),refreshButton()));
    return;
   }
   const fmt=(value,suffix)=>value==null||!Number.isFinite(Number(value))?'--':Math.round(Number(value))+suffix;
@@ -575,7 +580,7 @@ return view.extend({
    ]),
    node('small','m-weather-updated','更新 '+updated+(this.weatherError?' · 重试中':''))
   ]);
-  const el=card('天气','◈',body);
+  const el=card('天气','◈',body,refreshButton());
   el.title='点击刷新天气';
   this.parts.weather.replaceChildren(el);
  },

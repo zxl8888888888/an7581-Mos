@@ -354,3 +354,5 @@ body.myos-new :is(.nb-cellular,.nb-cellular-menu,.nb-cellular-form){
 .m-weather-meta{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:.75rem;color:var(--m-muted)}
 .m-weather-updated{font-size:.65rem;color:var(--m-muted)}
 .m-weather-empty{padding:28px 0;color:var(--m-muted);font-size:.82rem}
+.m-weather-refresh{border:1px solid var(--m-line);border-radius:999px;background:transparent;color:var(--m-muted);font:inherit;font-size:.68rem;line-height:1;padding:5px 9px;cursor:pointer}
+.m-weather-refresh:hover{color:var(--m-text);border-color:var(--m-accent)}
