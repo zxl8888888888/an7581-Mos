@@ -66,8 +66,8 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r16e(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16e")
+    def test_revision_is_r16f(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16f")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -75,7 +75,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R16e-", out)
+        self.assertIn("-R16f-", out)
 
     def test_r16_firmware_version_replaces_snapshot(self):
         # patch-version.sh 必须把上游 version.mk 的 SNAPSHOT/PonWrt 默认值
@@ -97,7 +97,7 @@ class ModelConfigTest(unittest.TestCase):
                 text=True,
             )
             patched = vmf.read_text()
-            self.assertIn("VERSION_NUMBER),R16e)", patched)
+            self.assertIn("VERSION_NUMBER),R16f)", patched)
             self.assertIn("VERSION_DIST),M-OS)", patched)
             self.assertNotIn(",SNAPSHOT)", patched)
             self.assertNotIn(",PonWrt)", patched)
@@ -205,19 +205,25 @@ class ModelConfigTest(unittest.TestCase):
             (REPO / "package/OpenAppFilter/luci-app-oaf/luasrc/view/oaf/.dashboard.htm.swp").exists()
         )
 
-    def test_r16d_weather_card(self):
-        home = (REPO / "package/luci-theme-myos-new/root/www/luci-static/resources/view/myos-new/home.js").read_text()
-        layout = (REPO / "package/luci-theme-myos-new/root/www/luci-static/myos-new/layout.js").read_text()
-        controller = (REPO / "package/luci-theme-myos-new/root/usr/lib/lua/luci/controller/myos_new.lua").read_text()
-        self.assertIn("slot('weather')", home)
-        self.assertIn("initWeather", home)
-        self.assertIn("5*60*1000", home)
-        self.assertIn("30*60*1000", home)
-        self.assertIn("weather:'天气'", layout)
+    def test_r16f_weather_card_in_sidebar(self):
+        root = REPO / "package/luci-theme-myos-new/root"
+        home = (root / "www/luci-static/resources/view/myos-new/home.js").read_text()
+        weather = (root / "www/luci-static/myos-new/weather.js").read_text()
+        header = (root / "usr/share/ucode/luci/template/themes/myos-new/header.ut").read_text()
+        footer = (root / "usr/share/ucode/luci/template/themes/myos-new/footer.ut").read_text()
+        controller = (root / "usr/lib/lua/luci/controller/myos_new.lua").read_text()
+        self.assertIn("m-sidebar-weather", header)
+        self.assertIn("m-sidebar-weather", weather)
+        self.assertIn("weather.js", footer)
+        self.assertIn("5 * 60 * 1000", weather)
+        self.assertIn("30 * 60 * 1000", weather)
+        self.assertIn("m-weather-refresh", weather)
+        self.assertIn('fetch(base + \'/weather\'', weather)
+        self.assertNotIn("slot('weather')", home)
+        self.assertNotIn("initWeather", home)
         self.assertIn('"weather"', controller)
         self.assertIn("api.open-meteo.com", controller)
         self.assertIn("myos-weather-cache", controller)
-        self.assertIn("m-weather-refresh", home)
 
     def test_r16d_openclash_update_and_load_patch(self):
         # R16e 保持上游最新 Mihomo；仍保留 Lua 加载优化
@@ -253,6 +259,13 @@ class ModelConfigTest(unittest.TestCase):
         # 个人版/光猫版也要把本地 MYOS 主题拷入构建树
         for script in ("extra/prepare-personal.sh", "extra/prepare-pon.sh"):
             self.assertIn('cp -a "$REPO/package/luci-theme-myos-new" "$SRC/package/"', (REPO / script).read_text(), script)
+        prune = (REPO / "package/luci-theme-myos-new/root/etc/uci-defaults/98-prune-themes").read_text()
+        self.assertIn("luci.themes", prune)
+        self.assertIn("MYOS_NEW", prune)
+        self.assertIn("uci -q delete", prune)
+        old99 = (REPO / "package/luci-theme-myos-new/root/etc/uci-defaults/99-myos-new").read_text()
+        self.assertIn("luci.themes", old99)
+        self.assertIn("for t in", old99)
 
     def test_r16d_mf_skips_cpu_thermal_only(self):
         installer = (REPO / "scripts/install-tuning.sh").read_text()

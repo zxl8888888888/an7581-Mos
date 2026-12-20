@@ -353,7 +353,7 @@ return view.extend({
    ]),this.firmwareNotice,this.error,
    node('div','m-overview-row m-layout-zone',['product','resources','ports','uplinks'].map(slot)),
    node('div','m-dashboard-grid',[
-    node('div','m-main-column m-layout-zone',[slot('traffic'),slot('clients'),slot('network'),slot('usage'),slot('weather')]),
+    node('div','m-main-column m-layout-zone',[slot('traffic'),slot('clients'),slot('network'),slot('usage')]),
     node('div','m-side-column m-layout-zone',['quality','modems','wifi','topology','health','management'].map(slot)),
     node('div','m-layout-bottom m-layout-zone',['events','controls','version'].map(slot))
    ])
@@ -364,7 +364,6 @@ return view.extend({
   this.initPortDialog();
   this.initManagement();
   this.initControls();
-  this.initWeather();
   if(initial.failure)this.showError(initial.failure);else{
    this.restoreChartHistory(initial);
    this.update(initial);
@@ -379,7 +378,7 @@ return view.extend({
    if(!document.hidden&&!this.disposed&&Date.now()-(this.lastSampleAt||0)>this.intervals().fast*2)
     this.resumeSampling();
   });
-  window.addEventListener('pagehide',()=>{this.samplingLeftAt=Date.now();this.saveChartHistory();this.disposed=true;clearTimeout(this.sampleTimer);clearTimeout(this.signalTimer);clearTimeout(this.qualityTimer);clearTimeout(this.weatherTimer);this.signalTimer=null;this.layout?.destroy();});
+  window.addEventListener('pagehide',()=>{this.samplingLeftAt=Date.now();this.saveChartHistory();this.disposed=true;clearTimeout(this.sampleTimer);clearTimeout(this.signalTimer);clearTimeout(this.qualityTimer);this.signalTimer=null;this.layout?.destroy();});
   window.addEventListener('pageshow',event=>{if(event.persisted){this.disposed=false;this.layout?.reconcile(this.previous);this.resumeSampling();}});
   setTimeout(()=>{
    if(!this.root.isConnected)return;
@@ -523,68 +522,6 @@ return view.extend({
   if(!this.signalTimer&&!this.signalRequest)this.scheduleSignals(0);
 
  },
- initWeather:function(){
-  this.weatherData=null;this.weatherBusy=false;this.weatherTimer=null;this.weatherError=null;
-  this.parts.weather.classList.add('m-weather-slot');
-  this.parts.weather.addEventListener('click',()=>this.loadWeather(true));
-  this.renderWeather();
-  this.loadWeather(false);
- },
- loadWeather:function(manual){
-  if(this.weatherBusy)return;
-  clearTimeout(this.weatherTimer);
-  this.weatherBusy=true;
-  const url=L.url('admin','myos','weather')+(manual?'?refresh=1':'');
-  request.get(url,{cache:false,timeout:30000}).then(response=>{
-   if(!response.ok)throw new Error('HTTP '+response.status);
-   return response.json();
-  }).then(data=>{
-   if(this.disposed)return;
-   if(data.error){
-    this.weatherError=data.error;
-    if(data.city||data.temperature!=null)this.weatherData=data;
-   }else{
-    this.weatherData=data;this.weatherError=null;
-   }
-  }).catch(error=>{
-   if(this.disposed)return;
-   this.weatherError=error.message||'获取失败';
-  }).finally(()=>{
-   this.weatherBusy=false;
-   if(this.disposed)return;
-   this.renderWeather();
-   this.weatherTimer=setTimeout(()=>this.loadWeather(false),this.weatherError?5*60*1000:30*60*1000);
-  });
- },
- renderWeather:function(){
-  if(!this.parts?.weather)return;
-  const refreshButton=()=>{
-   const button=E('button',{type:'button',class:'m-weather-refresh','aria-label':'刷新天气'},'刷新');
-   button.addEventListener('click',event=>{event.stopPropagation();this.loadWeather(true);});
-   return button;
-  };
-  const data=this.weatherData;
-  if(!data){
-   this.parts.weather.replaceChildren(card('天气','◈',node('div','m-weather-empty',
-    this.weatherError?('天气暂不可用，5 分钟后自动重试'):'正在定位并获取天气…'),refreshButton()));
-   return;
-  }
-  const fmt=(value,suffix)=>value==null||!Number.isFinite(Number(value))?'--':Math.round(Number(value))+suffix;
-  const updated=data.updated?new Date(data.updated*1000).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'--:--';
-  const body=node('div','m-weather',[
-   node('div','m-weather-main',[node('strong','',fmt(data.temperature,'°')),node('span','m-weather-condition',data.weather||'天气未知')]),
-   node('div','m-weather-city',data.city||'未知地区'),
-   node('div','m-weather-meta',[
-    node('span','',fmt(data.humidity,'%')+' 湿度'),
-    node('span','','高 '+fmt(data.high,'°')+' / 低 '+fmt(data.low,'°'))
-   ]),
-   node('small','m-weather-updated','更新 '+updated+(this.weatherError?' · 重试中':''))
-  ]);
-  const el=card('天气','◈',body,refreshButton());
-  el.title='点击刷新天气';
-  this.parts.weather.replaceChildren(el);
- },
-
  renderModems:function(d){
   const modems=list(d.modems).map(m=>{
    const signal=this.liveSignals?.[m.id];

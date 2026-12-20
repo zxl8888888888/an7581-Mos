@@ -177,4 +177,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "个人版精简固件 $(date +%Y%m%d-%H%M)" \
-            --notes "R16e（2026-12-20）：个人精简版；仅保留默认 MYOS-NEW UI 面板（删除 Argon）；OpenClash 0.48.002 + Mihomo v1.19.35（已验证代理正常），Lua 加载优化保留；仅 xg-040g-mf 移除 CPU 温控（其他机型不变），MF 温度显示改为全 thermal_zone 读取；QModem v3.2.0、OpenClash、PassWall Xray、USB、PON、NPU/超频、htop；固件批次 P27。" || true
+            --notes "R16f（2026-12-20）：个人精简版；清理残留主题选项（仅 MYOS_NEW）；天气卡片随全局 MYOS 侧栏版本区；仅 xg-040g-mf 移除 CPU 温控、其他机型不变，MF 温度显示全温区读取；固件批次 P27。" || true

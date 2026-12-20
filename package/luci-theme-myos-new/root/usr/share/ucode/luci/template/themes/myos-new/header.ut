@@ -37,6 +37,7 @@ document.querySelector('meta[name="theme-color"]').content = document.documentEl
  <div class="m-sidebar-device">{{ entityencode(board.model ?? 'OpenWrt') }}</div>
   <a class="m-home" href="{{ dispatcher.build_url('admin/myos') }}"><span class="m-nav-icon">⌂</span>首页</a>
  <nav id="m-menu"><p class="m-muted">正在载入导航…</p></nav>
+ <div class="m-sidebar-weather" id="m-sidebar-weather" aria-live="polite"></div>
  <div class="m-sidebar-bottom"><span class="m-version">{{ entityencode(board.release?.version ?? '') }}</span><small>M-OS · LuCI</small></div>
 </aside>
 <button id="m-scrim" class="m-scrim" aria-label="关闭导航" hidden></button>

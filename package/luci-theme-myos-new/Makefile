@@ -63,6 +63,7 @@ define Package/luci-theme-myos-new/install
 	$(INSTALL_DIR) $(1)/usr/share/myos-new
 	$(INSTALL_DATA) ./root/usr/share/myos-new/update-ca.pem $(1)/usr/share/myos-new/update-ca.pem
 	$(INSTALL_DIR) $(1)/etc/uci-defaults
+	$(INSTALL_BIN) ./root/etc/uci-defaults/98-prune-themes $(1)/etc/uci-defaults/
 	$(INSTALL_BIN) ./root/etc/uci-defaults/99-myos-new $(1)/etc/uci-defaults/
 endef
 

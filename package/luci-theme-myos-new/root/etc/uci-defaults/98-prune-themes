@@ -1,0 +1,9 @@
+#!/bin/sh
+# R16f: delete every legacy LuCI theme choice except MYOS_NEW.
+# luci.themes entries survive sysupgrade even when their theme packages are
+# removed from the new image, so prune the UCI choices explicitly.
+for t in $(uci -q show luci.themes 2>/dev/null | sed -n 's/^luci\.themes\.\([^.=]*\)=.*/\1/p'); do
+	[ "$t" = "MYOS_NEW" ] || uci -q delete "luci.themes.$t"
+done
+uci commit luci
+exit 0

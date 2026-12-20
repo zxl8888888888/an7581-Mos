@@ -28,7 +28,7 @@
 - 常用插件：SmartDNS / UPnP / SQM 智能队列（全中文）
 - EIP93 硬件加密引擎 + cryptodev、**CPU AES 硬件加速（ARMv8 Crypto Extensions / NEON 位切片，仅 XG-040G-MF）**、CPU 超频（devmem 路径）、airoha NPU 界面
 - 概览页 CPU 频率 / 温度 / 编译时间全部正常显示（autocore + 直读内核节点）
-- 固件版本显示 **M-OS R16e**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
+- 固件版本显示 **M-OS R16f**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
 - 中文界面（luci-i18n-zh-cn）、仅保留默认 MYOS-NEW UI 面板（R16e 删除 Argon 等其他主题）、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16b 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
 - HG5585F-CT 带 WiFi 构建依赖 `gcc-riscv64-unknown-elf` / `binutils-riscv64-unknown-elf`（编译 MT7916 NPU 固件补丁），工作流已自动安装并在 prepare 阶段预检
 - QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
@@ -50,6 +50,16 @@
   ```
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
+
+## R16f 变更（2026-12-20）
+
+- 删除语言和界面中残留的其他主题选项：
+  - 新增 `98-prune-themes`：清理升级后仍留在 `luci.themes` 中的 Argon、Bootstrap、Footstrap、Material 等旧选项，只保留 `MYOS_NEW`
+  - `99-myos-new` 同步增加清理循环，并继续把默认主题设为 MYOS
+- 天气卡片从首页主栏移出，放到左侧栏底部、版本显示（`m-sidebar-bottom`）正上方
+  - 改为全局 `weather.js`，所有 MYOS 页面侧栏均显示
+  - 保留刷新按钮、点击卡片手动刷新、30 分钟自动刷新和失败 5 分钟重试
+- 版本升到 **R16f**，正式版批次仍为 **B27**
 
 ## R16e 变更（2026-12-20）
 
