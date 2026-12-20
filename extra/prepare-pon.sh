@@ -342,7 +342,7 @@ SHADOW
 #      CPU 温控/温控守护 + RPS/RFS/XPS + fq/BBR/NAPI/conntrack/TCP 调优
 #      + PPE bind_rate，并补齐 /etc/rc.d 自启软链。
 #      dnsmasq 缓存保持上游默认 8000（已移除旧的 2000 覆盖脚本）。
-bash "$REPO/scripts/install-tuning.sh" "$OVL" "$REPO"
+bash "$REPO/scripts/install-tuning.sh" "$OVL" "$REPO" "$MODEL"
 
 # 3.3 登录 IP 192.168.2.1 —— 已移入 config_generate 出厂默认（clone 段 patch）：
 #     新装/重置后默认 192.168.2.1，保留配置升级不覆盖用户改过的 LAN IP。

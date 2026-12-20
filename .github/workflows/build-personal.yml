@@ -36,9 +36,9 @@ jobs:
             subtarget: an7583
     env:
       FORCE_UNSAFE_CONFIGURE: "1"
-      # 固件批次 P26（P=personal），产物名形如 arioha-xg-040g-md-R02-P26-11-15.itb，
-      # 与正式版（B26）一眼区分
-      FW_BATCH: "P26"
+      # 固件批次 P27（P=personal），产物名形如 arioha-xg-040g-md-R02-P27-11-15.itb，
+      # 与正式版（B27）一眼区分
+      FW_BATCH: "P27"
     steps:
       - name: 检出本仓库（配置与脚本）
         uses: actions/checkout@v4
@@ -177,4 +177,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "个人版精简固件 $(date +%Y%m%d-%H%M)" \
-            --notes "R16c（2026-12-19）：固件版本显示 M-OS R16c（不再 SNAPSHOT）；修复光猫版保留配置升级被首启脚本重置（config_generate 出厂默认 + 静态 LuCI 配置 + rpcd ACL）；supported_devices 去重补全；CPU 4 档温控守护（70/78/85°C，含最低频应急档）+ BBR/fq pacing + RPS/RFS/XPS + NAPI/conntrack hashsize 16384/TCP 统一调优（带自启）。机型：xg-040g-md (airoha/an7581) / xg-040g-mf (airoha/an7583)；个人精简版：QModem 全功能 v3.2.0（主界面/新版界面/短信转发/监控/多WAN/TTL）+ OpenClash（内置 Mihomo aarch64 核心）+ PassWall2（Xray 单核心 + nftables 透明代理）+ USB 4G/5G 驱动 + PON 基础栈 + luci-app-airoha-npu（NPU 监控/CPU 频率控制/PLL 超频 500-1600MHz，1400MHz 以上为超频档注意稳定性）+ Argon 主题（默认）+ R16c 统一调优（BBR+fq/CPU 温控/RPS/RFS/XPS/代理与转发调优/DNS 缓存）+ htop；固件批次 P26。" || true
+            --notes "R16d（2026-12-20）：个人精简版；OpenClash 0.48.002（最新），luci.openclash 加载优化；仅 xg-040g-mf 移除 CPU 温控（其他机型不变）；CPU 温控/BBR+fq/RPS/NAPI/conntrack/TCP 调优（MF 仅网络调优）；QModem v3.2.0、OpenClash、PassWall Xray、USB、PON、NPU/超频、Argon、htop；固件批次 P27。" || true

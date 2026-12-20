@@ -66,8 +66,8 @@ class ModelConfigTest(unittest.TestCase):
         ):
             self.assertIn(token, self.build)
 
-    def test_revision_is_r16c(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16c")
+    def test_revision_is_r16d(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16d")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -75,7 +75,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R16c-", out)
+        self.assertIn("-R16d-", out)
 
     def test_r16_firmware_version_replaces_snapshot(self):
         # patch-version.sh 必须把上游 version.mk 的 SNAPSHOT/PonWrt 默认值
@@ -97,7 +97,7 @@ class ModelConfigTest(unittest.TestCase):
                 text=True,
             )
             patched = vmf.read_text()
-            self.assertIn("VERSION_NUMBER),R16c)", patched)
+            self.assertIn("VERSION_NUMBER),R16d)", patched)
             self.assertIn("VERSION_DIST),M-OS)", patched)
             self.assertNotIn(",SNAPSHOT)", patched)
             self.assertNotIn(",PonWrt)", patched)
@@ -204,6 +204,62 @@ class ModelConfigTest(unittest.TestCase):
         self.assertFalse(
             (REPO / "package/OpenAppFilter/luci-app-oaf/luasrc/view/oaf/.dashboard.htm.swp").exists()
         )
+
+    def test_r16d_weather_card(self):
+        home = (REPO / "package/luci-theme-myos-new/root/www/luci-static/resources/view/myos-new/home.js").read_text()
+        layout = (REPO / "package/luci-theme-myos-new/root/www/luci-static/myos-new/layout.js").read_text()
+        controller = (REPO / "package/luci-theme-myos-new/root/usr/lib/lua/luci/controller/myos_new.lua").read_text()
+        self.assertIn("slot('weather')", home)
+        self.assertIn("initWeather", home)
+        self.assertIn("5*60*1000", home)
+        self.assertIn("30*60*1000", home)
+        self.assertIn("weather:'天气'", layout)
+        self.assertIn('"weather"', controller)
+        self.assertIn("api.open-meteo.com", controller)
+        self.assertIn("myos-weather-cache", controller)
+
+    def test_r16d_openclash_update_and_load_patch(self):
+        self.assertIn('MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.35}"', self.prepare)
+        self.assertIn("patch-openclash-speed.py", self.prepare)
+        personal = (REPO / "extra/prepare-personal.sh").read_text()
+        self.assertIn("patch-openclash-speed.py", personal)
+        patch = (REPO / "scripts/patch-openclash-speed.py").read_text()
+        self.assertIn("pure-Lua", patch)
+        self.assertIn("luci-app-openclash", patch)
+        self.assertTrue((REPO / "scripts/patch-openclash-speed.py").exists())
+
+    def test_r16d_mf_skips_cpu_thermal_only(self):
+        installer = (REPO / "scripts/install-tuning.sh").read_text()
+        self.assertIn('if [ "$MODEL" = "xg-040g-mf" ]; then SKIP_THERMAL=1; fi', installer)
+        for script in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
+            self.assertIn('install-tuning.sh" "$OVL" "$REPO" "$MODEL"', (REPO / script).read_text(), script)
+        with tempfile.TemporaryDirectory() as tmp:
+            ovl = pathlib.Path(tmp) / "files"
+            subprocess.check_output(
+                ["bash", str(REPO / "scripts/install-tuning.sh"), str(ovl), str(REPO), "xg-040g-mf"],
+                text=True,
+            )
+            self.assertFalse((ovl / "etc/init.d/cpu-thermal-tuning").exists())
+            self.assertFalse((ovl / "usr/sbin/cpu-thermal-guard").exists())
+            self.assertFalse((ovl / "etc/rc.d/S90cpu-thermal-tuning").exists())
+            self.assertTrue((ovl / "etc/init.d/net-forward-tuning").exists())
+            self.assertTrue((ovl / "etc/rc.d/S95net-forward-tuning").is_symlink())
+        with tempfile.TemporaryDirectory() as tmp:
+            ovl = pathlib.Path(tmp) / "files"
+            subprocess.check_output(
+                ["bash", str(REPO / "scripts/install-tuning.sh"), str(ovl), str(REPO), "xg-040g-md"],
+                text=True,
+            )
+            self.assertTrue((ovl / "etc/init.d/cpu-thermal-tuning").exists())
+            self.assertTrue((ovl / "etc/rc.d/S90cpu-thermal-tuning").is_symlink())
+
+    def test_r16d_batches(self):
+        formal = (REPO / ".github/workflows/build.yml").read_text()
+        personal = (REPO / ".github/workflows/build-personal.yml").read_text()
+        pon = (REPO / ".github/workflows/build-pon.yml").read_text()
+        self.assertIn('FW_BATCH: "B27"', formal)
+        self.assertIn('FW_BATCH: "P27"', personal)
+        self.assertIn('FW_BATCH: "M27"', pon)
 
     def test_r16b_wifi_npu_toolchain_installed_in_workflows(self):
         # HG5585F-CT 带 WiFi 编译 airoha-en7581-mt7916-npu-firmware 时，tdma_retry.py

@@ -28,7 +28,7 @@
 - 常用插件：SmartDNS / UPnP / SQM 智能队列（全中文）
 - EIP93 硬件加密引擎 + cryptodev、**CPU AES 硬件加速（ARMv8 Crypto Extensions / NEON 位切片，仅 XG-040G-MF）**、CPU 超频（devmem 路径）、airoha NPU 界面
 - 概览页 CPU 频率 / 温度 / 编译时间全部正常显示（autocore + 直读内核节点）
-- 固件版本显示 **M-OS R16b**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
+- 固件版本显示 **M-OS R16d**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
 - 中文界面（luci-i18n-zh-cn）、Argon 主题、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16b 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
 - HG5585F-CT 带 WiFi 构建依赖 `gcc-riscv64-unknown-elf` / `binutils-riscv64-unknown-elf`（编译 MT7916 NPU 固件补丁），工作流已自动安装并在 prepare 阶段预检
 - QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
@@ -50,6 +50,24 @@
   ```
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
+
+## R16d 变更（2026-12-20）
+
+- 首页左侧栏底部新增**天气卡片**：
+  - 自动通过路由器出口 IP 定位城市，显示温度、天气、城市、湿度、最高/最低温和更新时间
+  - 数据来自 Open-Meteo，后端 `/admin/myos/weather` 缓存 30 分钟
+  - 页面每 30 分钟自动刷新，失败后 5 分钟自动重试
+  - 点击天气卡片立即手动刷新
+  - 布局编辑器标记为“天气”，默认放在主栏底部（左下角）
+- OpenClash：
+  - 上游 `luci-app-openclash` 当前最新为 **0.48.002**，与 immortalwrt/luci feed 一致，无需升级包
+  - 内置 Mihomo 内核从 **v1.19.33** 更新到 **v1.19.35**
+  - 优化 LuCI 加载：把 `luci.openclash` 每次加载都执行的 shell grep/sed 迁移检查改为纯 Lua 文件检查，只有真正存在旧配置时才执行 sed
+- CPU 温度优化：按用户要求仅从 **xg-040g-mf** 移除
+  - 不安装 `cpu-thermal-tuning`、`cpu-thermal-guard` 和 S90 自启软链
+  - 其他 4 个机型保持原 CPU 温度优化不变
+  - xg-040g-mf 仍保留网络转发、RPS/RFS/XPS、fq/BBR、conntrack、PPE 调优
+- 固件版本升到 **R16d**，正式版批次后缀改为 **B27**；个人版 P27，光猫版 M27。
 
 ## R16c 变更（2026-12-19）
 

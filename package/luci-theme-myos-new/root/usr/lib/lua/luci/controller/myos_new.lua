@@ -15,6 +15,7 @@ function index()
     entry({"admin", "myos", "theme_update"}, call("theme_update")).leaf = true
     entry({"admin", "myos", "theme_install"}, post("theme_install")).leaf = true
     entry({"admin", "myos", "theme_install_status"}, call("theme_install_status")).leaf = true
+    entry({"admin", "myos", "weather"}, call("weather")).leaf = true
 end
 
 local function device_profile(board)
@@ -444,6 +445,91 @@ local function output(value)
     luci.http.prepare_content("application/json")
     luci.http.header("Cache-Control","no-store")
     luci.http.write_json(value)
+end
+
+local weather_codes = {
+    [0]="晴",[1]="晴间多云",[2]="多云",[3]="阴",[45]="雾",[48]="雾凇",
+    [51]="毛毛雨",[53]="毛毛雨",[55]="毛毛雨",[56]="冻毛毛雨",[57]="冻毛毛雨",
+    [61]="小雨",[63]="中雨",[65]="大雨",[66]="冻雨",[67]="冻雨",
+    [71]="小雪",[73]="中雪",[75]="大雪",[77]="雪粒",
+    [80]="阵雨",[81]="强阵雨",[82]="暴雨",[85]="阵雪",[86]="强阵雪",
+    [95]="雷阵雨",[96]="雷暴伴冰雹",[99]="强雷暴伴冰雹"
+}
+
+local function weather_fetch_json(url)
+    local sys, util, json = require "luci.sys", require "luci.util", require "luci.jsonc"
+    local body = sys.exec("curl -fsSL --max-time 8 -A 'M-OS-Weather' " ..
+        util.shellquote(url) .. " 2>/dev/null") or ""
+    if body == "" then return nil end
+    local data = json.parse(body)
+    if type(data) ~= "table" then return nil end
+    return data
+end
+
+local function weather_read_cache()
+    local fs, json = require "nixio.fs", require "luci.jsonc"
+    if not fs.access("/tmp/myos-weather-cache.json") then return nil end
+    local data = json.parse(fs.readfile("/tmp/myos-weather-cache.json") or "")
+    if type(data) == "table" and type(data.updated) == "number" then return data end
+    return nil
+end
+
+local function weather_locate()
+    for _, url in ipairs({"https://ipwho.is/", "https://ipapi.co/json/"}) do
+        local data = weather_fetch_json(url)
+        if data then
+            local lat, lon = tonumber(data.latitude), tonumber(data.longitude)
+            if lat and lon then
+                local city = data.city or data.region or data.country_name or "未知"
+                return {city=city, region=data.region or "", latitude=lat, longitude=lon}
+            end
+        end
+    end
+    return nil
+end
+
+function weather()
+    local fs = require "nixio.fs"
+    local cache = "/tmp/myos-weather-cache.json"
+    local refresh = luci.http.formvalue("refresh") == "1"
+    local old = weather_read_cache()
+    local now = os.time()
+    if not refresh and old and now - old.updated < 1800 then
+        return output(old)
+    end
+    local geo = weather_locate()
+    local data = nil
+    if geo then
+        local url = string.format("https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f" ..
+            "&current=temperature_2m,relative_humidity_2m,weather_code" ..
+            "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1",
+            geo.latitude, geo.longitude)
+        data = weather_fetch_json(url)
+    end
+    if not data or not data.current then
+        if old then
+            old.error = "天气更新失败，稍后重试"
+            old.stale = true
+            return output(old)
+        end
+        return output({error="无法定位或获取天气，5 分钟后重试"})
+    end
+    local cur, daily = data.current or {}, data.daily or {}
+    local highs, lows = daily.temperature_2m_max or {}, daily.temperature_2m_min or {}
+    local result = {
+        city = geo.city or "未知",
+        region = geo.region or "",
+        temperature = tonumber(cur.temperature_2m),
+        humidity = tonumber(cur.relative_humidity_2m),
+        weather = weather_codes[tonumber(cur.weather_code)] or "未知",
+        weather_code = tonumber(cur.weather_code),
+        high = tonumber(highs[1]),
+        low = tonumber(lows[1]),
+        updated = now,
+        source = "Open-Meteo"
+    }
+    fs.writefile(cache, require("luci.jsonc").stringify(result))
+    output(result)
 end
 
 local theme_server = "https://mayebano.shop:8443/myos/"

@@ -74,6 +74,10 @@ FEEDS
 cat feeds.conf
 ./scripts/feeds update -a
 ./scripts/feeds install -a
+# OpenClash LuCI 加载优化：避免每个页面请求都启动 grep/sed
+OCLUA="$SRC/feeds/luci/applications/luci-app-openclash/luasrc/openclash.lua"
+[ -f "$OCLUA" ] || { echo "::error::缺少 luci-app-openclash 源码: $OCLUA"; exit 1; }
+python3 "$REPO/scripts/patch-openclash-speed.py" "$OCLUA"
 endg
 
 # ---------------------------------------------------------------
@@ -575,7 +579,7 @@ SHADOW
 #      sysctl 落地，fq pacing 由 kmod-sched 提供；install-tuning.sh 安装
 #      CPU 温控/温控守护 + RPS/RFS/XPS + fq/BBR/NAPI/conntrack/TCP 调优
 #      + PPE bind_rate，并补齐 /etc/rc.d 自启软链。
-bash "$REPO/scripts/install-tuning.sh" "$OVL" "$REPO"
+bash "$REPO/scripts/install-tuning.sh" "$OVL" "$REPO" "$MODEL"
 
 python3 -m json.tool "$OVL/usr/share/rpcd/acl.d/pon-status.json" >/dev/null 2>&1 || {
   echo "::error::pon-status.json ACL 语法错误"; exit 1; }

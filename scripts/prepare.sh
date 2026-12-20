@@ -6,7 +6,7 @@ set -euo pipefail
 MODEL="${1:?缺少机型名}"
 PROFILE="${2:?缺少 target profile}"
 SUBTARGET="${3:-an7581}"
-MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.33}"
+MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.35}"
 
 REPO="${GITHUB_WORKSPACE:?缺少 GITHUB_WORKSPACE}"
 SRC="$REPO/ponwrt"
@@ -149,6 +149,10 @@ FEEDS
 cat feeds.conf
 ./scripts/feeds update -a
 ./scripts/feeds install -a
+# OpenClash LuCI 加载优化：把每个请求都调用的 grep/sed 迁移检查改为纯 Lua
+OCLUA="$SRC/feeds/luci/applications/luci-app-openclash/luasrc/openclash.lua"
+[ -f "$OCLUA" ] || { echo "::error::缺少 luci-app-openclash 源码: $OCLUA"; exit 1; }
+python3 "$REPO/scripts/patch-openclash-speed.py" "$OCLUA"
 endg
 
 # ---------------------------------------------------------------
@@ -591,7 +595,7 @@ grep -q "parsePpeEntries" "$OVL/www/luci-static/resources/view/status/include/10
 #     - 全部带 /etc/rc.d 自启软链（修复 R15 前覆盖进 rootfs 但未 enable、开机不生效）
 #     - BBR 由 kmod-tcp-bbr 自带 sysctl 落地，fq pacing 由 kmod-sched（sch_fq）提供，
 #       net-forward-tuning 在 START=95 二次确认 BBR/fq 并扩 conntrack 哈希桶
-bash "$REPO/scripts/install-tuning.sh" "$OVL" "$REPO"
+bash "$REPO/scripts/install-tuning.sh" "$OVL" "$REPO" "$MODEL"
 
 # 3.65 2.5G 口并入 LAN 桥：XG-040G md/mf 的 2.5G RJ45 是独立 GMAC（gdm4），
 #     netdev 名为 lan1（EN8811H 2500base-x）。上游 99-default_network 只把
