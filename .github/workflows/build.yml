@@ -196,4 +196,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "HG5382A / HG5585F-CT / XG-040G-MF / MD / XG-140G-MD 定制版 $(date +%Y%m%d-%H%M)" \
-            --notes "R16e（2026-12-20）：修复更新后 OpenClash 代理失效（Mihomo 回退 v1.19.33，OpenClash 0.48.002；Lua 加载优化迁移检查加固）；修复 xg-040g-mf CPU 温度不显示（全 thermal_zone 读取，首页/LuCI/温度脚本；MF 仍不启用 CPU 温控）；天气卡片增加手动刷新按钮；所有版本仅保留默认 MYOS-NEW UI 面板，删除 Argon 等其他主题；版本 R16e，正式版批次 B27。" || true
+            --notes "R16e（2026-12-20）：OpenClash 0.48.002 + Mihomo v1.19.35（已验证代理正常），Lua 加载优化迁移检查加固；修复 xg-040g-mf CPU 温度不显示（全 thermal_zone 读取，首页/LuCI/温度脚本；MF 仍不启用 CPU 温控）；天气卡片增加手动刷新按钮；所有版本仅保留默认 MYOS-NEW UI 面板，删除 Argon 等其他主题；版本 R16e，正式版批次 B27。" || true

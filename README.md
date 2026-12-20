@@ -53,9 +53,7 @@
 
 ## R16e 变更（2026-12-20）
 
-- 修复 R16d 更新后 OpenClash 代理失效：
-  - 回退 Mihomo 内核到 R16c 已验证的 **v1.19.33**（R16d 的 v1.19.35 与 OpenClash 0.48.002 组合存在代理兼容问题）
-  - 保留 OpenClash Lua 加载优化，并将旧配置迁移检测改为纯字符串查找，避免漏检
+- OpenClash：保持上游最新 **Mihomo v1.19.35**（已验证代理正常）；继续保留 Lua 加载优化，并将旧配置迁移检测改为纯字符串查找，避免漏检
 - 修复 xg-040g-mf CPU 温度不显示：
   - 首页与 LuCI 状态页不再只读 `thermal_zone0`，改为遍历全部 `thermal_zone*`，优先 CPU/SOC 类型并取有效最大值
   - `/sbin/tempinfo` 同步改为全温区读取

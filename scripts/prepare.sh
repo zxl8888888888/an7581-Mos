@@ -6,8 +6,8 @@ set -euo pipefail
 MODEL="${1:?缺少机型名}"
 PROFILE="${2:?缺少 target profile}"
 SUBTARGET="${3:-an7581}"
-# R16e：Mihomo v1.19.35 与 OpenClash 0.48.002 组合出现代理失效，回退到 R16c 已验证的 v1.19.33
-MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.33}"
+# R16e：OpenClash 0.48.002 搭配上游最新 Mihomo v1.19.35（代理正常）
+MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.35}"
 
 REPO="${GITHUB_WORKSPACE:?缺少 GITHUB_WORKSPACE}"
 SRC="$REPO/ponwrt"

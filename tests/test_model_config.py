@@ -220,8 +220,8 @@ class ModelConfigTest(unittest.TestCase):
         self.assertIn("m-weather-refresh", home)
 
     def test_r16d_openclash_update_and_load_patch(self):
-        # R16e 回退 Mihomo 1.19.33 修复代理失效；仍保留 Lua 加载优化
-        self.assertIn('MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.33}"', self.prepare)
+        # R16e 保持上游最新 Mihomo；仍保留 Lua 加载优化
+        self.assertIn('MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.35}"', self.prepare)
         self.assertIn("patch-openclash-speed.py", self.prepare)
         personal = (REPO / "extra/prepare-personal.sh").read_text()
         self.assertIn("patch-openclash-speed.py", personal)
