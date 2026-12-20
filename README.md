@@ -8,7 +8,6 @@
 |---|---|---|
 | 诺基亚 XG-040G-MD    | AN7581 | FTTR 主猫 |
 | 诺基亚 XG-140G-MD    | AN7581 | FTTR 主猫；复用 040G-MD 平台/DTS，支持 2.5G WAN |
-| 诺基亚 XG-040G-MF    | AN7583 | FTTR 主猫 |
 | 烽火 HG5382a         | AN7581 | FTTR 主猫 |
 | 中兴 HG5585F-CT / CU | AN7581 | FTTR 主猫 |
 | 华三 HM2004-DU | AN7581 + MT7916 | FTTR 母猫（首刷前务必备份 factory 分区） |
@@ -17,8 +16,8 @@
 
 | 版本 | 后缀 | 定位 |
 |---|---|---|
-| 正式版 | `B27` | 五机型全家桶，功能完整 |
-| 个人版 | `P27` | MD/MF 专享，QModem 4G/5G 全功能 + 更多插件 |
+| 正式版 | `B27` | 四机型全家桶，功能完整 |
+| 个人版 | `P27` | MD 专享，QModem 4G/5G 全功能 + 更多插件 |
 | 光猫版 | `M27` | 极简 PON 桥接，仅基础光猫功能 |
 
 
@@ -26,9 +25,9 @@
 
 - **远程访问**：不集成 ，请用自建方案
 - 常用插件：SmartDNS / UPnP / SQM 智能队列（全中文）
-- EIP93 硬件加密引擎 + cryptodev、**CPU AES 硬件加速（ARMv8 Crypto Extensions / NEON 位切片，仅 XG-040G-MF）**、CPU 超频（devmem 路径）、airoha NPU 界面
+- EIP93 硬件加密引擎 + cryptodev、AN7581 ARM64/NEON/BS 软件 AES、CPU 超频（devmem 路径）、airoha NPU 界面
 - 概览页 CPU 频率 / 温度 / 编译时间全部正常显示（autocore + 直读内核节点）
-- 固件版本显示 **M-OS R16f**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
+- 固件版本显示 **Mos R16g**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
 - 中文界面（luci-i18n-zh-cn）、仅保留默认 MYOS-NEW UI 面板（R16e 删除 Argon 等其他主题）、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16b 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
 - HG5585F-CT 带 WiFi 构建依赖 `gcc-riscv64-unknown-elf` / `binutils-riscv64-unknown-elf`（编译 MT7916 NPU 固件补丁），工作流已自动安装并在 prepare 阶段预检
 - QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
@@ -50,6 +49,18 @@
   ```
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
+
+## R16g 变更（2026-12-20）
+
+- **移除 AN7583 支持，停止构建 XG-040G-MF**：
+  - 正式版仅构建 HG5382A / HG5585F-CT / XG-040G-MD / XG-140G-MD
+  - 个人版 / 光猫版仅构建 XG-040G-MD
+  - 移除脚本中的 AN7583 AES、模型白名单、bootloader 处理、supported_devices 规则、cpufreq 分支
+  - 剩余 AN7581 机型恢复统一 CPU 温控安装
+- 首页「本地网关」卡片加入 Apple 图标（与主题品牌图标一致）
+- 左下角天气卡片上方增加日期、时间、星期和农历；每秒更新时间，农历跟随日期
+- 主题和固件版本中的 `M-OS` 品牌统一改为 **`Mos`**（含标题、侧栏、登录页、页脚、CSV 文件名、版本字符串）
+- 版本升到 **R16g**，正式版批次仍为 **B27**
 
 ## R16f 变更（2026-12-20）
 
@@ -124,7 +135,7 @@
     防止用错机型/子目标组合白跑数小时。
   - `scripts/build.sh` / `extra/build-extra.sh` 的 `BUILD-INFO.txt` 改为从源码仓库 origin
     动态读取来源（此前固定写死 `pbs05/ponwrt`，正式版实际克隆的是 `qwe-qaq/ponwrt`）。
-- 版本升到 **R16b**（固件命名 `arioha-<机型>-R16b-<批次>-<月>-<日>.itb`，版本显示 M-OS R16b）。
+- 版本升到 **R16b**（固件命名 `arioha-<机型>-R16b-<批次>-<月>-<日>.itb`，版本显示 Mos R16b）。
 
 ## R16a 变更（2026-12-19）
 
@@ -142,7 +153,7 @@
 
 ## R16 变更（2026-12-17）
 
-- **固件版本不再显示 SNAPSHOT**：新增 `scripts/patch-version.sh`，构建时把上游 `include/version.mk` 的版本默认值改为 `M-OS` / `R16` / 构建日期，`/etc/openwrt_release`、`/etc/banner`、`/usr/lib/os-release` 同步生效；LuCI 状态页、M-OS 首页/侧栏/页脚、SSH 登录 banner 均显示 **M-OS R16**。构建末尾校验 `openwrt_release` 含 `SNAPSHOT` 直接失败。
+- **固件版本不再显示 SNAPSHOT**：新增 `scripts/patch-version.sh`，构建时把上游 `include/version.mk` 的版本默认值改为 `Mos` / `R16` / 构建日期，`/etc/openwrt_release`、`/etc/banner`、`/usr/lib/os-release` 同步生效；LuCI 状态页、Mos 首页/侧栏/页脚、SSH 登录 banner 均显示 **Mos R16**。构建末尾校验 `openwrt_release` 含 `SNAPSHOT` 直接失败。
 - **修复调优脚本开机不自启**：`cpu-thermal-tuning`、`ppe-tune` 之前只写进 `/etc/init.d`，缺少 `/etc/rc.d/S*` 软链，开机实际没有运行。R16 新增统一安装器 `scripts/install-tuning.sh`，正式版 / 个人版 / 光猫版全部安装并创建 `S90cpu-thermal-tuning`、`S95net-forward-tuning`、`S99ppe-tune` 自启软链（带断链校验）。
 - **CPU 温度优化升级（全版本覆盖）**：
   - 静态限频保持 1.0GHz；ondemand 更保守：`up_threshold=90`、`sampling_down_factor=20`、`sampling_rate=100ms`、`ignore_nice_load=1`，关闭 `boost` 与 `io_is_busy`
@@ -162,13 +173,13 @@
   脚本改名为 `app-shell.js` 并更新版本查询，强制浏览器重新加载；侧栏、折叠菜单和首页导航恢复。
 - 登录页与登录后品牌图标仍显示旧图：所有 `brand.png` 引用增加新版本参数，绕过旧缓存；左上/登录图标统一为苹果图标。
 - **删除手机上报拦截功能**：移除 `phone-report-block` 包、右上角开关、`phone-block.js`、控制器接口、后台脚本和内置清单。
-- 保留 M-OS 品牌、已移除的搜索设置、CPU 温度优化、XG-140G 显示修复和 5 机型支持。
+- 保留 Mos 品牌、已移除的搜索设置、CPU 温度优化、XG-140G 显示修复和 5 机型支持。
 - 版本升到 **R15**。
 
 ## R13d 变更（2026-12-16）
 
 - 删除 MYOS 侧栏的“搜索设置”输入框及对应筛选逻辑。
-- 界面中所有可见的 `MYOS` / `MYOS-NEW` 文案统一改为 `M-OS`（标题、侧栏、登录页、页脚、向导、CSV 文件名、主题版本）。
+- 界面中所有可见的 `MYOS` / `MYOS-NEW` 文案统一改为 `Mos`（标题、侧栏、登录页、页脚、向导、CSV 文件名、主题版本）。
 - 左上角品牌图标替换为苹果图标（`brand.png`，512×512，透明背景）。
 - 版本升到 **R13d**。
 

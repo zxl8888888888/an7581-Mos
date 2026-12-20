@@ -48,7 +48,7 @@ class ModelConfigTest(unittest.TestCase):
             self.assertIn(token.split("=")[0], self.build)
 
     def test_an7581_rejects_ce_but_not_neon(self):
-        self.assertIn("CONFIG_CRYPTO_AES_ARM64_CE", self.build)
+        self.assertIn("AES_ARM64_CE", self.build)
         self.assertIn("不应启用 ARMv8 Crypto Extensions CE", self.build)
         # NEON/BS must not be treated as forbidden CE
         forbidden = (
@@ -56,18 +56,8 @@ class ModelConfigTest(unittest.TestCase):
         )
         self.assertNotIn(forbidden, self.build)
 
-    def test_mf_requires_hardware_aes_and_neon_fallback(self):
-        for token in (
-            "CONFIG_CRYPTO_AES_ARM64_CE_BLK",
-            "CONFIG_CRYPTO_AES_ARM64_NEON_BLK",
-            "CONFIG_CRYPTO_AES_ARM64_BS",
-            "CONFIG_CRYPTO_GHASH_ARM64_CE",
-            "CONFIG_CRYPTO_XTS",
-        ):
-            self.assertIn(token, self.build)
-
-    def test_revision_is_r16f(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16f")
+    def test_revision_is_r16g(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16g")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -75,11 +65,11 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R16f-", out)
+        self.assertIn("-R16g-", out)
 
     def test_r16_firmware_version_replaces_snapshot(self):
         # patch-version.sh 必须把上游 version.mk 的 SNAPSHOT/PonWrt 默认值
-        # 改成 M-OS R<REVISION>，否则 LuCI 状态页/首页会显示 SNAPSHOT。
+        # 改成 Mos R<REVISION>，否则 LuCI 状态页/首页会显示 SNAPSHOT。
         with tempfile.TemporaryDirectory() as tmp:
             src = pathlib.Path(tmp)
             (src / "include").mkdir()
@@ -97,8 +87,8 @@ class ModelConfigTest(unittest.TestCase):
                 text=True,
             )
             patched = vmf.read_text()
-            self.assertIn("VERSION_NUMBER),R16f)", patched)
-            self.assertIn("VERSION_DIST),M-OS)", patched)
+            self.assertIn("VERSION_NUMBER),R16g)", patched)
+            self.assertIn("VERSION_DIST),Mos)", patched)
             self.assertNotIn(",SNAPSHOT)", patched)
             self.assertNotIn(",PonWrt)", patched)
         for script in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
@@ -219,6 +209,10 @@ class ModelConfigTest(unittest.TestCase):
         self.assertIn("30 * 60 * 1000", weather)
         self.assertIn("m-weather-refresh", weather)
         self.assertIn('fetch(base + \'/weather\'', weather)
+        self.assertIn("m-sidebar-clock", weather)
+        self.assertIn("lunarDate", weather)
+        self.assertIn("renderClock", weather)
+        self.assertIn("weekday: 'long'", weather)
         self.assertNotIn("slot('weather')", home)
         self.assertNotIn("initWeather", home)
         self.assertIn('"weather"', controller)
@@ -267,22 +261,18 @@ class ModelConfigTest(unittest.TestCase):
         self.assertIn("luci.themes", old99)
         self.assertIn("for t in", old99)
 
-    def test_r16d_mf_skips_cpu_thermal_only(self):
+    def test_r16g_no_mf_build_support(self):
+        for wf in (".github/workflows/build.yml", ".github/workflows/build-personal.yml", ".github/workflows/build-pon.yml"):
+            text = (REPO / wf).read_text()
+            self.assertNotIn("xg-040g-mf", text, wf)
+            self.assertNotIn("an7583", text, wf)
+        for script in ("scripts/prepare.sh", "scripts/build.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
+            text = (REPO / script).read_text()
+            self.assertNotIn("xg-040g-mf", text, script)
+            self.assertNotIn("an7583", text, script)
         installer = (REPO / "scripts/install-tuning.sh").read_text()
-        self.assertIn('if [ "$MODEL" = "xg-040g-mf" ]; then SKIP_THERMAL=1; fi', installer)
-        for script in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
-            self.assertIn('install-tuning.sh" "$OVL" "$REPO" "$MODEL"', (REPO / script).read_text(), script)
-        with tempfile.TemporaryDirectory() as tmp:
-            ovl = pathlib.Path(tmp) / "files"
-            subprocess.check_output(
-                ["bash", str(REPO / "scripts/install-tuning.sh"), str(ovl), str(REPO), "xg-040g-mf"],
-                text=True,
-            )
-            self.assertFalse((ovl / "etc/init.d/cpu-thermal-tuning").exists())
-            self.assertFalse((ovl / "usr/sbin/cpu-thermal-guard").exists())
-            self.assertFalse((ovl / "etc/rc.d/S90cpu-thermal-tuning").exists())
-            self.assertTrue((ovl / "etc/init.d/net-forward-tuning").exists())
-            self.assertTrue((ovl / "etc/rc.d/S95net-forward-tuning").is_symlink())
+        self.assertNotIn("xg-040g-mf", installer)
+        self.assertNotIn("an7583", installer)
         with tempfile.TemporaryDirectory() as tmp:
             ovl = pathlib.Path(tmp) / "files"
             subprocess.check_output(
@@ -324,10 +314,9 @@ class ModelConfigTest(unittest.TestCase):
     def test_r16b_supported_devices_patch_is_deduped_and_idempotent(self):
         script = REPO / "scripts/patch-supported-devices.py"
         self.assertTrue(script.exists())
-        sample1581 = pathlib.Path("/tmp/_sd_an7581_test.mk")
-        sample7583 = pathlib.Path("/tmp/_sd_an7583_test.mk")
+        sample = pathlib.Path("/tmp/_sd_an7581_test.mk")
         try:
-            sample1581.write_text(
+            sample.write_text(
                 "define Device/fiberhome_hg5585f-ct\n"
                 "  DEVICE_DTS := an7581-fiberhome-hg5585f-ct\n"
                 "  SUPPORTED_DEVICES += fiberhome,hg5585f-ct-usb-sfp\n"
@@ -357,133 +346,71 @@ class ModelConfigTest(unittest.TestCase):
                 "endef\n",
                 encoding="utf-8",
             )
-            sample7583.write_text(
-                "define Device/nokia_xg-040g-mf\n"
-                "  DEVICE_DTS := an7583-nokia_xg-040g-mf\n"
-                "endef\n"
-                "define Device/nokia_xg-040g-mf-ubi\n"
-                "  DEVICE_DTS := an7583-nokia_xg-040g-mf-ubi\n"
-                "endef\n",
-                encoding="utf-8",
-            )
             out1 = subprocess.check_output(
-                ["python3", str(script), str(sample1581), str(sample7583), "--formal"],
-                text=True,
-            )
+                ["python3", str(script), str(sample), "--formal"], text=True)
             self.assertIn("补全", out1)
-            patched = sample1581.read_text()
-            # 成对设备块各含两个 token，且同一设备块内不产生重复条目
+            patched = sample.read_text()
             self.assertEqual(patched.count("SUPPORTED_DEVICES += fiberhome,hg5585f-ct\n"), 2)
             self.assertEqual(patched.count("SUPPORTED_DEVICES += fiberhome,hg5585f-ct-usb-sfp\n"), 2)
             for chunk in patched.split("define Device/")[1:]:
-                lines = chunk.splitlines()
-                toks = [l.replace("SUPPORTED_DEVICES +=", "").strip()
-                        for l in lines if l.strip().startswith("SUPPORTED_DEVICES +=")]
-                self.assertEqual(len(toks), len(set(toks)), lines[0])
+                toks = []
+                for line in chunk.splitlines():
+                    if line.strip().startswith("SUPPORTED_DEVICES +="):
+                        toks += line.split("+=", 1)[1].split()
+                self.assertEqual(len(toks), len(set(toks)), chunk)
             self.assertIn("SUPPORTED_DEVICES += h3c,hm2004-du\n", patched)
             self.assertIn("SUPPORTED_DEVICES += fiberhome,hg5382a\n", patched)
             self.assertIn("SUPPORTED_DEVICES += nokia,xg-040g-md-ubi\n", patched)
-            patched2 = sample7583.read_text()
-            self.assertEqual(patched2.count("SUPPORTED_DEVICES += nokia,xg-040g-mf\n"), 1)
-            self.assertEqual(patched2.count("SUPPORTED_DEVICES += nokia,xg-040g-mf-ubi\n"), 1)
-            # 第二次运行幂等：不再修改文件
-            before = (sample1581.read_text(), sample7583.read_text())
+            before = sample.read_text()
             out2 = subprocess.check_output(
-                ["python3", str(script), str(sample1581), str(sample7583), "--formal"],
-                text=True,
-            )
+                ["python3", str(script), str(sample), "--formal"], text=True)
             self.assertIn("无需修改", out2)
-            self.assertEqual((sample1581.read_text(), sample7583.read_text()), before)
-            # 不带 --formal 时不动 hg5382a（个人版/光猫版不构建该机型）
-            sample1581.write_text(
-                "define Device/fiberhome_hg5382a\n"
-                "  DEVICE_DTS := an7581-fiberhome-hg5382a\n"
-                "endef\n"
-                "define Device/fiberhome_hg5585f-ct\n"
-                "  DEVICE_DTS := an7581-fiberhome-hg5585f-ct\n"
-                "  SUPPORTED_DEVICES += fiberhome,hg5585f-ct-usb-sfp\n"
-                "endef\n"
-                "define Device/fiberhome_hg5585f-ct-usb-sfp\n"
-                "  DEVICE_DTS := an7581-fiberhome-hg5585f-ct-usb-sfp\n"
-                "endef\n"
-                "define Device/fiberhome_hg5585f-cu\n"
-                "  DEVICE_DTS := an7581-fiberhome-hg5585f-cu\n"
-                "endef\n"
-                "define Device/fiberhome_hg5585f-cu-usb-sfp\n"
-                "  DEVICE_DTS := an7581-fiberhome-hg5585f-cu-usb-sfp\n"
-                "endef\n"
-                "define Device/nokia_xg-040g-md-ubi\n"
-                "  DEVICE_DTS := an7581-nokia_xg-040g-md-ubi\n"
-                "endef\n"
-                "define Device/nokia_xg-040g-md-ubi-usb-sfp\n"
-                "  DEVICE_DTS := an7581-nokia_xg-040g-md-ubi-usb-sfp\n"
-                "endef\n"
-                "define Device/h3c_hm2004-du\n"
-                "  DEVICE_DTS := an7581-h3c-hm2004-du\n"
-                "endef\n",
-                encoding="utf-8",
-            )
-            subprocess.check_output(
-                ["python3", str(script), str(sample1581), str(sample7583)],
-                text=True,
-            )
-            self.assertNotIn("fiberhome,hg5382a", sample1581.read_text())
+            self.assertEqual(sample.read_text(), before)
+            sample.write_text(sample.read_text().replace("  SUPPORTED_DEVICES += fiberhome,hg5382a\n", ""), encoding="utf-8")
+            subprocess.check_output(["python3", str(script), str(sample)], text=True)
+            self.assertNotIn("fiberhome,hg5382a", sample.read_text())
         finally:
-            for f in (sample1581, sample7583):
-                if f.exists():
-                    f.unlink()
+            if sample.exists():
+                sample.unlink()
         for script_path in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
             text = (REPO / script_path).read_text()
             self.assertIn("patch-supported-devices.py", text, script_path)
-            self.assertNotIn('SUPPORTED_DEVICES += fiberhome,hg5585f-ct$|&\\n', text, script_path)
+            self.assertNotIn("an7583", text, script_path)
 
     def test_r16c_supported_devices_dedupes_existing_tokens(self):
-        import subprocess
-        import tempfile
         script = REPO / "scripts/patch-supported-devices.py"
         with tempfile.TemporaryDirectory() as td:
             a = pathlib.Path(td) / "an7581.mk"
-            b = pathlib.Path(td) / "an7583.mk"
-            a_text = "".join([
-                "define Device/fiberhome_hg5585f-ct\n",
-                "  DEVICE_DTS := x\n",
-                "  SUPPORTED_DEVICES += fiberhome,hg5585f-ct fiberhome,hg5585f-ct\n",
-                "endef\n",
-                "define Device/fiberhome_hg5585f-ct-usb-sfp\n",
-                "  DEVICE_DTS := x\n",
-                "endef\n",
-                "define Device/fiberhome_hg5585f-cu\n",
-                "  DEVICE_DTS := x\n",
-                "endef\n",
-                "define Device/fiberhome_hg5585f-cu-usb-sfp\n",
-                "  DEVICE_DTS := x\n",
-                "endef\n",
-                "define Device/nokia_xg-040g-md-ubi\n",
-                "  DEVICE_DTS := x\n",
-                "endef\n",
-                "define Device/nokia_xg-040g-md-ubi-usb-sfp\n",
-                "  DEVICE_DTS := x\n",
-                "endef\n",
-                "define Device/h3c_hm2004-du\n",
-                "  DEVICE_DTS := x\n",
-                "endef\n",
-                "define Device/fiberhome_hg5382a\n",
-                "  DEVICE_DTS := x\n",
-                "endef\n",
-            ])
-            a.write_text(a_text, encoding="utf-8")
-            b.write_text(
-                "define Device/nokia_xg-040g-mf\n"
+            a.write_text(
+                "define Device/fiberhome_hg5585f-ct\n"
+                "  DEVICE_DTS := x\n"
+                "  SUPPORTED_DEVICES += fiberhome,hg5585f-ct fiberhome,hg5585f-ct\n"
+                "endef\n"
+                "define Device/fiberhome_hg5585f-ct-usb-sfp\n"
                 "  DEVICE_DTS := x\n"
                 "endef\n"
-                "define Device/nokia_xg-040g-mf-ubi\n"
+                "define Device/fiberhome_hg5585f-cu\n"
+                "  DEVICE_DTS := x\n"
+                "endef\n"
+                "define Device/fiberhome_hg5585f-cu-usb-sfp\n"
+                "  DEVICE_DTS := x\n"
+                "endef\n"
+                "define Device/nokia_xg-040g-md-ubi\n"
+                "  DEVICE_DTS := x\n"
+                "endef\n"
+                "define Device/nokia_xg-040g-md-ubi-usb-sfp\n"
+                "  DEVICE_DTS := x\n"
+                "endef\n"
+                "define Device/h3c_hm2004-du\n"
+                "  DEVICE_DTS := x\n"
+                "endef\n"
+                "define Device/fiberhome_hg5382a\n"
                 "  DEVICE_DTS := x\n"
                 "endef\n",
                 encoding="utf-8",
             )
-            subprocess.check_output(["python3", str(script), str(a), str(b), "--formal"], text=True)
+            subprocess.check_output(["python3", str(script), str(a), "--formal"], text=True)
             patched = a.read_text()
-            # 每个设备块的 SUPPORTED_DEVICES token 必须唯一
             for chunk in patched.split("define Device/")[1:]:
                 toks = []
                 for line in chunk.splitlines():
@@ -494,8 +421,9 @@ class ModelConfigTest(unittest.TestCase):
     def test_r16b_extra_scripts_validate_model_and_subtarget(self):
         for script in ("extra/prepare-personal.sh", "extra/prepare-pon.sh"):
             text = (REPO / script).read_text()
-            self.assertIn("xg-040g-md:an7581|xg-040g-mf:an7583", text, script)
-            self.assertIn("仅支持 xg-040g-md(an7581) / xg-040g-mf(an7583)", text, script)
+            self.assertIn("xg-040g-md:an7581", text, script)
+            self.assertIn("仅支持 xg-040g-md(an7581)", text, script)
+            self.assertNotIn("an7583", text, script)
 
     def test_r16b_pon_static_defaults_and_acl(self):
         pon = (REPO / "extra/prepare-pon.sh").read_text()
@@ -533,16 +461,16 @@ class ModelConfigTest(unittest.TestCase):
         self.assertIn("an7581-nokia_xg-140g-md-ubi.dts", self.prepare)
         self.assertIn('DEVICE_DTS := an7581-nokia_xg-140g-md-ubi', self.prepare)
 
-    def test_m_os_branding_search_and_apple_icon(self):
+    def test_mos_branding_search_and_apple_icon(self):
         root = REPO / "package/luci-theme-myos-new"
         header = (root / "root/usr/share/ucode/luci/template/themes/myos-new/header.ut").read_text()
         footer = (root / "root/usr/share/ucode/luci/template/themes/myos-new/footer.ut").read_text()
         login = (root / "root/usr/share/ucode/luci/template/themes/myos-new/sysauth.ut").read_text()
         shell = (root / "root/www/luci-static/myos-new/app-shell.js").read_text()
-        self.assertIn("<span>M-OS</span>", header)
-        self.assertIn("M-OS · LuCI", header)
-        self.assertIn("<span>M-OS</span>", footer)
-        self.assertIn("<span>M-OS</span>", login)
+        self.assertIn("<span>Mos</span>", header)
+        self.assertIn("Mos · LuCI", header)
+        self.assertIn("<span>Mos</span>", footer)
+        self.assertIn("<span>Mos</span>", login)
         self.assertNotIn("MYOS-NEW", header + footer + login + shell)
         self.assertNotIn("m-menu-search", header)
         self.assertNotIn("#m-menu-search", shell)
@@ -550,6 +478,9 @@ class ModelConfigTest(unittest.TestCase):
         brand = root / "root/www/luci-static/myos-new/brand.png"
         self.assertTrue(brand.exists())
         self.assertLess(brand.stat().st_size, 200_000)
+        home = (root / "root/www/luci-static/resources/view/myos-new/home.js").read_text()
+        self.assertIn("m-product-apple", home)
+        self.assertIn("L.media('brand.png')", home)
 
     def test_r15_nav_cache_icon_and_phone_block_removed(self):
         root = REPO / "package/luci-theme-myos-new"

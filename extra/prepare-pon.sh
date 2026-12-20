@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 个人光猫专版（xg-040g-md / xg-040g-mf）云端构建准备：
+# 个人光猫专版（xg-040g-md）云端构建准备：
 # 全新克隆 pbs05/ponwrt；只保留 PON/ONU 核心 + NPU 加速/超频 + 网络加速。
 # 不含 QModem、短信转发、USB 4G/5G 模组驱动、OpenClash、SSR-Plus、NAS、
 # 脚本环境与其他主题（仅保留默认 MYOS-NEW UI 面板 + 简体中文）。
@@ -8,32 +8,32 @@ set -euo pipefail
 
 MODEL="${1:?缺少机型名}"
 PROFILE="${2:?缺少 target profile}"
-SUBTARGET="${3:?缺少 subtarget (an7581/an7583)}"
+SUBTARGET="${3:?缺少 subtarget (an7581)}"
 
 REPO="${GITHUB_WORKSPACE:?缺少 GITHUB_WORKSPACE}"
 SRC="$REPO/ponwrt"
 SEED="$REPO/extra/seed-pon.config"
 
 case "$SUBTARGET" in
-  an7581|an7583) ;;
+  an7581) ;;
   *) echo "::error::不支持的 subtarget: ${SUBTARGET}"; exit 1 ;;
 esac
 case "$MODEL:$SUBTARGET" in
-  xg-040g-md:an7581|xg-040g-mf:an7583) ;;
-  *) echo "::error::个人光猫专版仅支持 xg-040g-md(an7581) / xg-040g-mf(an7583)，收到: ${MODEL} / ${SUBTARGET}"; exit 1 ;;
+  xg-040g-md:an7581) ;;
+  *) echo "::error::个人光猫专版仅支持 xg-040g-md(an7581)，收到: ${MODEL} / ${SUBTARGET}"; exit 1 ;;
 esac
 
 group(){ echo "::group::$*"; }
 endg(){ echo "::endgroup::"; }
 
 # ---------------------------------------------------------------
-# 1) 主源码（pbs05/ponwrt 的 master 分支同时含 an7581 与 an7583 子目标）
+# 1) 主源码（pbs05/ponwrt 的 master 分支同时含 an7581 子目标）
 # ---------------------------------------------------------------
 group "克隆 pbs05/ponwrt (master)"
 git clone --depth 1 https://github.com/pbs05/ponwrt.git "$SRC"
 cd "$SRC"
 
-# R16 版本标识：镜像版本从 SNAPSHOT 改为 M-OS R<REVISION>
+# R16 版本标识：镜像版本从 SNAPSHOT 改为 Mos R<REVISION>
 bash "$REPO/scripts/patch-version.sh" "$SRC" "$REPO"
 
 # 出厂默认 LAN IP / 主机名 / 时区 / NTP 写入配置生成器（不使用 uci-defaults）：
@@ -412,7 +412,7 @@ chmod +x "$OVL/etc/uci-defaults/"*
 endg
 
 # ---------------------------------------------------------------
-# 4) 预置源码包：an7583 的 DEFAULT_PACKAGES 同样含 uboot-envtools
+# 4) 预置源码包：AN7581 的 DEFAULT_PACKAGES 同样含 uboot-envtools
 # ---------------------------------------------------------------
 group "预置 u-boot / openssl 源码"
 mkdir -p dl
@@ -444,20 +444,19 @@ endg
 # sysupgrade 元数据兼容修复：补全 image SUPPORTED_DEVICES
 # ---------------------------------------------------------------
 group "补全 image supported_devices（恢复系统内保留配置升级）"
-# fwtool_check_image（an7581/an7583 subtarget 均 REQUIRE_IMAGE_METADATA=1）
+# fwtool_check_image（an7581 subtarget 均 REQUIRE_IMAGE_METADATA=1）
 # 用板子 DTS compatible（/tmp/sysinfo/board_name）比对镜像 metadata 的
 # supported_devices。上游定义与之错位：
 #   - fiberhome/nokia 各变体交叉写了对方的名字（不含自身 compatible）
-#   - h3c_hm2004-du 与 an7583 的 mf/mf-ubi 完全未定义 SUPPORTED_DEVICES
+#   - h3c_hm2004-du 等设备完全未定义 SUPPORTED_DEVICES
 #     （append-metadata 因条件为假不写 metadata）
 # 结果：系统内（LuCI/sysupgrade）升级一律报
 #   「Device not supported by this image」/「Image metadata not present」
 # 被拒，只能走 U-Boot/recovery 引导刷写。补全后系统内保留配置升级恢复。
 MK1="target/linux/airoha/image/an7581.mk"
-MK2="target/linux/airoha/image/an7583.mk"
-[ -f "$MK1" ] && [ -f "$MK2" ] || { echo "::error::缺少 airoha image 定义文件"; exit 1; }
+[ -f "$MK1" ] || { echo "::error::缺少 airoha image 定义文件"; exit 1; }
 # 按设备块精确补全 SUPPORTED_DEVICES（只补缺失项、不产生重复条目，幂等）
-python3 "$REPO/scripts/patch-supported-devices.py" "$MK1" "$MK2"
+python3 "$REPO/scripts/patch-supported-devices.py" "$MK1"
 endg
 
 # ---------------------------------------------------------------
@@ -508,26 +507,6 @@ KEYS="$(grep -E '^CONFIG_PACKAGE_(u-boot-|trusted-firmware-a-|arm-gnu-toolchain)
 for k in $KEYS; do
   sed -i "s|^${k}=y|# ${k} is not set|" .config
 done
-
-# ---------------------------------------------------------------
-# an7583 专属修复：XG-040G-MF(UBI) 设备除 sysupgrade.itb 外还定义了
-#   ARTIFACTS := bl31-uboot.fip preloader.bin
-# 这两个 ARTIFACT 是「首次烧录用」的独立 bootloader，生成时要调用 host
-# 工具 fiptool（由 arm-trusted-firmware-tools/host 提供），其输入
-# bl2.bin / bl31.lzma / u-boot.lzma 又由上面刚禁用的 ATF / u-boot 包产出。
-# 于是云端上一轮报 `fiptool: No such file or directory` → target/linux
-# 构建失败（Error 127）。它们不属于 sysupgrade 固件，直接移除 ARTIFACT
-# 定义，只保留 IMAGES := sysupgrade.itb，与 an7581 三机型处理一致。
-# ---------------------------------------------------------------
-if [ "$SUBTARGET" = "an7583" ]; then
-  group "移除 an7583 独立 bootloader ARTIFACT 规则（修复 fiptool 缺失）"
-  MK="target/linux/airoha/image/an7583.mk"
-  sed -i -E '/^[[:space:]]*ARTIFACT/d' "$MK"
-  echo "剩余 ARTIFACT 定义行数: $(grep -cE '^[[:space:]]*ARTIFACT' "$MK" || true)"
-  echo "--- mf-ubi 设备块（确认只产 sysupgrade.itb）---"
-  sed -n '/define Device\/nokia_xg-040g-mf-ubi/,/^endef/p' "$MK"
-  endg
-fi
 
 # ---------------------------------------------------------------
 # 6) 严格校验：光猫专版正反向双向校验

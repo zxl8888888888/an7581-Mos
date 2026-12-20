@@ -6,7 +6,7 @@ MODEL="${1:?缺少机型名}"
 PROFILE="${2:?缺少 target profile}"
 SUBTARGET="${3:-an7581}"
 case "$SUBTARGET" in
-  an7581|an7583) ;;
+  an7581) ;;
   *) echo "::error::不支持的 Airoha 子目标: ${SUBTARGET}"; exit 1 ;;
 esac
 REPO="${GITHUB_WORKSPACE:?缺少 GITHUB_WORKSPACE}"
@@ -48,22 +48,7 @@ if [ -z "$KCFG_BUILT" ]; then
   exit 1
 fi
 echo "内核配置: ${KCFG_BUILT#$SRC/}"
-if [ "$SUBTARGET" = "an7583" ]; then
-  for s in CONFIG_CRYPTO_AES_ARM64_CE CONFIG_CRYPTO_AES_ARM64_CE_BLK \
-           CONFIG_CRYPTO_AES_ARM64_NEON_BLK CONFIG_CRYPTO_AES_ARM64_BS \
-           CONFIG_CRYPTO_GHASH_ARM64_CE CONFIG_CRYPTO_XTS; do
-    grep -qE "^${s}=y$" "$KCFG_BUILT" || {
-      echo "::error::MF 缺少 ARMv8 AES 硬件/回退配置（${s}=y）"
-      exit 1;
-    }
-  done
-  if grep -qE '^CONFIG_KERNEL_MODE_NEON=y$' "$KCFG_BUILT"; then
-    echo "MF AES 硬件加速: 已编入（ARMv8 Crypto Extensions + NEON 回退）"
-  else
-    echo "::error::MF 缺少 CONFIG_KERNEL_MODE_NEON=y，ARMv8 AES 无法启用"
-    exit 1
-  fi
-elif [ "$SUBTARGET" = "an7581" ]; then
+if [ "$SUBTARGET" = "an7581" ]; then
   for s in CONFIG_CRYPTO_AES CONFIG_CRYPTO_AEAD CONFIG_CRYPTO_AES_ARM64 \
            CONFIG_CRYPTO_AES_ARM64_NEON_BLK CONFIG_CRYPTO_AES_ARM64_BS \
            CONFIG_CRYPTO_XTS; do
@@ -91,13 +76,13 @@ RELFILE="$(find "$SRC/build_dir" -maxdepth 5 -type f -path '*/root-airoha*/etc/o
 if [ -n "$RELFILE" ]; then
   REV_TAG="R$(tr -d '[:space:]' < "$REPO/config/REVISION")"
   cat "$RELFILE"
-  grep -q "^DISTRIB_ID='M-OS'$" "$RELFILE" || { echo "::error::DISTRIB_ID 不是 M-OS"; exit 1; }
+  grep -q "^DISTRIB_ID='Mos'$" "$RELFILE" || { echo "::error::DISTRIB_ID 不是 Mos"; exit 1; }
   grep -q "^DISTRIB_RELEASE='${REV_TAG}'$" "$RELFILE" || { echo "::error::DISTRIB_RELEASE 不是 ${REV_TAG}"; exit 1; }
-  grep -q "^DISTRIB_DESCRIPTION='M-OS ${REV_TAG}" "$RELFILE" || { echo "::error::DISTRIB_DESCRIPTION 未包含 M-OS ${REV_TAG}"; exit 1; }
+  grep -q "^DISTRIB_DESCRIPTION='Mos ${REV_TAG}" "$RELFILE" || { echo "::error::DISTRIB_DESCRIPTION 未包含 Mos ${REV_TAG}"; exit 1; }
   if grep -q "SNAPSHOT" "$RELFILE"; then
     echo "::error::固件版本仍含 SNAPSHOT"; exit 1
   fi
-  echo "固件版本标识校验通过：M-OS ${REV_TAG}"
+  echo "固件版本标识校验通过：Mos ${REV_TAG}"
 else
   echo "::warning::未找到 rootfs 的 openwrt_release，跳过版本标识校验"
 fi

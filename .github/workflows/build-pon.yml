@@ -1,4 +1,4 @@
-name: 构建 md / mf 个人光猫专版固件
+name: 构建 md 个人光猫专版固件
 
 # 仅手动触发。个人光猫专版：
 #   - 只保留 PON/ONU 核心（luci-app-onu / pon-status / ponctl / pond / pon-debug）
@@ -31,10 +31,6 @@ jobs:
           - model: xg-040g-md
             profile: nokia_xg-040g-md-ubi
             subtarget: an7581
-          # an7583: XG-040G-MF（UBI 版，与 MD 分属不同子目标）
-          - model: xg-040g-mf
-            profile: nokia_xg-040g-mf-ubi
-            subtarget: an7583
     env:
       FORCE_UNSAFE_CONFIGURE: "1"
       # 固件批次 M27（M=光猫/ONT），产物名形如 arioha-xg-040g-md-R02-M27-11-20.itb，
@@ -110,7 +106,7 @@ jobs:
       - name: 下载并编译
         run: bash extra/build-extra.sh "${{ matrix.model }}" "${{ matrix.profile }}" "${{ matrix.subtarget }}"
 
-      # 只让一个机型保存，2 个机型共用一份缓存
+      # 只让一个机型保存缓存
       - name: 保存 ccache
         if: success()
         uses: actions/cache/save@v4
@@ -156,11 +152,11 @@ jobs:
   publish:
     name: 汇总发布到 Release
     needs: build
-    # 只有两个机型都编译成功才发布，避免失败时生成空 Release
+    # 只有机型编译成功才发布，避免失败时生成空 Release
     if: ${{ needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
-      - name: 下载两个机型的固件
+      - name: 下载机型固件
         uses: actions/download-artifact@v4
         with:
           pattern: fw-pon-*
@@ -178,4 +174,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "个人版光猫固件 $(date +%Y%m%d-%H%M)" \
-            --notes "R16f（2026-12-20）：个人光猫专版；清理残留主题选项（仅 MYOS_NEW）；仅 xg-040g-mf 移除 CPU 温控、其他机型不变，MF 温度显示全温区读取；PON/ONU 核心、NPU/超频、BBR+fq/转发调优；固件批次 M27。" || true
+            --notes "R16g（2026-12-20）：个人光猫专版仅 XG-040G-MD（AN7581），取消 AN7583/MF 构建；主题品牌 M-OS → Mos；侧栏日期时间星期农历 + 天气；R16g，批次 M27。" || true

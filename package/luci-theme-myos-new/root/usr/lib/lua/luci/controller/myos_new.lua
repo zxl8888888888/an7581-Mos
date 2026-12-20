@@ -458,7 +458,7 @@ local weather_codes = {
 
 local function weather_fetch_json(url)
     local sys, util, json = require "luci.sys", require "luci.util", require "luci.jsonc"
-    local body = sys.exec("curl -fsSL --max-time 8 -A 'M-OS-Weather' " ..
+    local body = sys.exec("curl -fsSL --max-time 8 -A 'Mos-Weather' " ..
         util.shellquote(url) .. " 2>/dev/null") or ""
     if body == "" then return nil end
     local data = json.parse(body)

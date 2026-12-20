@@ -5,22 +5,13 @@
 # 只有读寄存器反算才能拿到实况频率。devmem 不可用时回退 cpufreq sysfs。
 # 算法与 luci-app-airoha-npu 后端 read_armpll_mhz() 一致：
 #   AN7581: PCW @0x1fa202b4 bits31:24；POSDIV @0x1fa202b8 bits6:4
-#   AN7583: PCW @0x1fa202ac bits31:24；POSDIV @0x1fa202b8 bits20:18
 #   posdiv=0 → 频率=PCW*50MHz；posdiv=1 → 频率=PCW*25MHz
 
 pll_khz() {
 	command -v devmem >/dev/null 2>&1 || return 1
 	[ -c /dev/mem ] || return 1
 
-	local soc="an7581"
-	tr '\0' '\n' < /proc/device-tree/compatible 2>/dev/null \
-		| grep -qE 'an7583|en7583' && soc="an7583"
-
-	local pcw_reg posdiv_reg posdiv_shift
-	case "$soc" in
-		an7583) pcw_reg=0x1fa202ac; posdiv_reg=0x1fa202b8; posdiv_shift=18 ;;
-		*)      pcw_reg=0x1fa202b4; posdiv_reg=0x1fa202b8; posdiv_shift=4  ;;
-	esac
+	local pcw_reg=0x1fa202b4 posdiv_reg=0x1fa202b8 posdiv_shift=4
 
 	local pcw_raw posdiv_raw pcw posdiv
 	pcw_raw=$(devmem "$pcw_reg" 2>/dev/null | tr -d '[:space:]')

@@ -5,7 +5,7 @@
 #
 #   - <前缀>  默认 arioha（按用户指定拼写；平台官方名为 airoha）
 #             可用环境变量 FW_PREFIX 覆盖
-#   - <机型>  如 hg5585f-ct / xg-040g-mf
+#   - <机型>  如 hg5585f-ct / xg-040g-md
 #   - R<NN>[a-z] 两位版本号 + 可选小写后缀；来自 config/REVISION
 #             （如 13 输出 R13，13a 输出 R13a），也可用 FW_REV 临时指定
 #   - <批次>  默认 B27，可用 FW_BATCH 覆盖

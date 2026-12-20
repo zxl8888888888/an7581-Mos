@@ -1,4 +1,4 @@
-name: 构建 md / mf 个人精简版固件
+name: 构建 md 个人精简版固件
 
 # 仅手动触发。个人特定版本：
 #   - QModem 全功能（锁定 v3.2.0，用户要求 3.2 或以下）
@@ -30,10 +30,6 @@ jobs:
           - model: xg-040g-md
             profile: nokia_xg-040g-md-ubi
             subtarget: an7581
-          # an7583: XG-040G-MF（UBI 版，与 MD 分属不同子目标）
-          - model: xg-040g-mf
-            profile: nokia_xg-040g-mf-ubi
-            subtarget: an7583
     env:
       FORCE_UNSAFE_CONFIGURE: "1"
       # 固件批次 P27（P=personal），产物名形如 arioha-xg-040g-md-R02-P27-11-15.itb，
@@ -109,7 +105,7 @@ jobs:
       - name: 下载并编译
         run: bash extra/build-extra.sh "${{ matrix.model }}" "${{ matrix.profile }}" "${{ matrix.subtarget }}"
 
-      # 只让一个机型保存，2 个机型共用一份缓存
+      # 只让一个机型保存缓存
       - name: 保存 ccache
         if: success()
         uses: actions/cache/save@v4
@@ -155,11 +151,11 @@ jobs:
   publish:
     name: 汇总发布到 Release
     needs: build
-    # 只有两个机型都编译成功才发布，避免失败时生成空 Release
+    # 只有机型编译成功才发布，避免失败时生成空 Release
     if: ${{ needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
-      - name: 下载两个机型的固件
+      - name: 下载机型固件
         uses: actions/download-artifact@v4
         with:
           pattern: fw-personal-*
@@ -177,4 +173,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "个人版精简固件 $(date +%Y%m%d-%H%M)" \
-            --notes "R16f（2026-12-20）：个人精简版；清理残留主题选项（仅 MYOS_NEW）；天气卡片随全局 MYOS 侧栏版本区；仅 xg-040g-mf 移除 CPU 温控、其他机型不变，MF 温度显示全温区读取；固件批次 P27。" || true
+            --notes "R16g（2026-12-20）：个人精简版仅 XG-040G-MD（AN7581），取消 AN7583/MF 构建；主题品牌 M-OS → Mos；侧栏日期时间星期农历 + 天气；R16g，批次 P27。" || true

@@ -124,6 +124,7 @@ small,.m-muted{color:var(--m-muted)}.m-error{color:#d43535}
 .m-product{min-height:315px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:30px 20px}
 .m-product-kicker{font-size:.62rem;letter-spacing:.15em;color:var(--m-muted);text-transform:uppercase}
 .m-product-image{width:100%;height:200px;object-fit:contain;margin:10px 0;filter:drop-shadow(0 16px 14px rgba(0,0,0,.10))}
+.m-product-apple{width:120px;height:108px;margin:10px auto}
 .m-product h2{font-size:1.3rem;margin:8px 0 4px;letter-spacing:-.035em}.m-product p{font-size:.73rem;color:var(--m-muted);margin:0}
 .m-generic-device{font-size:78px;color:var(--m-blue);padding:50px}.m-product-line{height:3px;width:28px;background:var(--m-blue);border-radius:2px;margin-top:17px}
 .m-traffic-values{display:flex;justify-content:space-between;gap:12px;margin-bottom:18px}.m-traffic-values label{display:block;font-size:.68rem;color:var(--m-muted);margin-bottom:3px}
@@ -344,6 +345,11 @@ body.myos-new :is(.nb-cellular,.nb-cellular-menu,.nb-cellular-form){
 @media(prefers-contrast:more){:root{--m-line:currentColor;--m-edge:currentColor}.m-sidebar,.m-toolbar,.m-card,.cbi-section,.m-login{background:var(--m-surface);backdrop-filter:none;-webkit-backdrop-filter:none}.m-muted,small{color:var(--m-text)}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.myos-new{--m-glass:var(--m-surface);--m-inset:var(--m-soft)}.myos-new #myos-simple-wifi .wifi-card,.myos-new .c5800-modem-status .cms-card,.myos-new .c5800-cellular .cellular-panel{backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.myos-new{--m-float:var(--m-surface)}.myos-new .m-card,.myos-new .cbi-section,.myos-new .qsw-window,.myos-new .m-notice,.myos-new #m-notices>.alert-message,.myos-new .modal{background:var(--m-surface);backdrop-filter:none;-webkit-backdrop-filter:none}.myos-new .m-toolbar{backdrop-filter:none;-webkit-backdrop-filter:none}.myos-new .m-toolbar:after{display:none}}
+/* Sidebar date/time + lunar above the weather card (R16g) */
+.m-sidebar-clock{margin:9px 4px 10px;padding:9px 4px 0;border-top:1px solid var(--m-line);line-height:1.35}
+.m-sidebar-clock-time{font-size:1.32rem;font-weight:650;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.m-sidebar-clock-date{font-size:.7rem;color:var(--m-text);margin-top:2px}
+.m-sidebar-clock-meta{font-size:.64rem;color:var(--m-muted);margin-top:2px;overflow-wrap:anywhere}
 /* Sidebar weather card (R16f): above the version block */
 .m-sidebar-weather{margin:10px 4px 12px;padding-top:12px;border-top:1px solid var(--m-line)}
 .m-sidebar-weather-card{border:1px solid var(--m-line);border-radius:16px;background:var(--m-surface,transparent);padding:10px 11px;cursor:pointer;line-height:1.35}

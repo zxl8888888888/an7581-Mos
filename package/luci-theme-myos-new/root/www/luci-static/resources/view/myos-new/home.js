@@ -701,8 +701,8 @@ return view.extend({
  },
  renderProduct:function(d){
   this.replace('product',{board:d.board,profile:d.profile,product:d.product,uptime:Math.floor((d.system.uptime||0)/60)},()=>{
-   const img=d.product?E('img',{class:'m-product-image',decoding:'async',width:128,height:110,src:L.media('products/'+d.product),alt:text(d.board.model)}):node('div','m-generic-device','▤');
-   if(d.product)img.addEventListener('error',()=>img.replaceWith(node('div','m-generic-device','▤')),{once:true});
+   const img=d.product?E('img',{class:'m-product-image',decoding:'async',width:128,height:110,src:L.media('products/'+d.product),alt:text(d.board.model)}):E('img',{class:'m-product-image m-product-apple',decoding:'async',width:128,height:112,src:L.media('brand.png')+'?v=20261220-r16g',alt:'Mos'});
+   img.addEventListener('error',()=>img.replaceWith(node('div','m-generic-device','▤')),{once:true});
    return node('section','m-card m-product',[
     img,node('div','m-product-copy',[
      node('span','m-product-kicker',d.profile==='n5000'?'双网口路由器 · USB 3.2':'本地网关'),
@@ -1352,7 +1352,7 @@ return view.extend({
   const body=[['名称','IP','MAC','接入','状态','SSID','信号 dBm','租约到期时间'],...rows.map(c=>[
    c.name,c.ip,c.mac,c.kind,c.state,c.ssid,c.signal,c.lease_expires===0?'无限期':c.lease_expires?new Date(c.lease_expires*1000).toISOString():''
   ])].map(r=>r.map(csvCell).join(',')).join('\r\n');
-  const blob=new Blob(['\ufeff'+body],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=E('a',{href:url,download:'M-OS-clients-'+new Date().toISOString().slice(0,10)+'.csv'});
+  const blob=new Blob(['\ufeff'+body],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=E('a',{href:url,download:'Mos-clients-'+new Date().toISOString().slice(0,10)+'.csv'});
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
   this.clientCopyStatus.textContent='已导出当前筛选结果，共 '+rows.length+' 条记录。';
  },
@@ -1392,7 +1392,7 @@ return view.extend({
    ['固件版本',d.board.release?.version,true],['系统型号',d.board.model],['运行时间',duration(d.system.uptime)],
    ['内核',d.board.kernel],['架构',d.board.release?.target],['主机名',d.board.hostname],['设备 MAC',d.mac],
    ['系统时间',d.system.localtime?new Date(d.system.localtime*1000).toISOString().slice(0,19).replace('T',' '):null,true],
-   ['主题',d.theme_version?'M-OS '+d.theme_version:'M-OS',true]
+   ['主题',d.theme_version?'Mos '+d.theme_version:'Mos',true]
   ].map(row=>node('div',row[2]?'wide':'',[node('dt','',row[0]),node('dd','',text(row[1]))]))),link('系统设置','admin/system/system')));
  }
 });

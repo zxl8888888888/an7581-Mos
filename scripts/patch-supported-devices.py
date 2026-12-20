@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """补全 airoha image 设备块里的 SUPPORTED_DEVICES（sysupgrade 元数据校验用）。
 
-上游 an7581/an7583 的 image 定义里，fiberhome/nokia 各变体交叉写了对方的
+上游 an7581 的 image 定义里，fiberhome/nokia 各变体交叉写了对方的
 compatible 名、h3c/nokia 部分设备完全没有 SUPPORTED_DEVICES，导致
 fwtool_check_image 报「Device not supported by this image」或
 「Image metadata not present」。本脚本按设备块精确补全缺失的 compatible 名：
@@ -9,7 +9,7 @@ fwtool_check_image 报「Device not supported by this image」或
   - 每个设备块只补缺失项，不产生重复条目（可重复执行，幂等）
   - 新增行追加在块内已有 SUPPORTED_DEVICES 行之后；没有则插在 DEVICE_DTS 之后
 
-用法：patch-supported-devices.py <an7581.mk> <an7583.mk> [--formal]
+用法：patch-supported-devices.py <an7581.mk> [--formal]
   --formal  额外补 fiberhome_hg5382a（正式版构建包含该机型）
 """
 import pathlib
@@ -27,10 +27,6 @@ AN7581_RULES = {
 }
 FORMAL_AN7581_EXTRA = {
     "fiberhome_hg5382a": ["fiberhome,hg5382a"],
-}
-AN7583_RULES = {
-    "nokia_xg-040g-mf": ["nokia,xg-040g-mf"],
-    "nokia_xg-040g-mf-ubi": ["nokia,xg-040g-mf-ubi"],
 }
 
 DEVICE_RE = re.compile(r"^define\s+Device/(\S+)\s*$")
@@ -143,33 +139,24 @@ def patch_file(path, rules):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     formal = "--formal" in sys.argv[1:]
-    if len(args) != 2:
-        raise SystemExit("用法: patch-supported-devices.py <an7581.mk> <an7583.mk> [--formal]")
+    if len(args) != 1:
+        raise SystemExit("用法: patch-supported-devices.py <an7581.mk> [--formal]")
     an7581 = pathlib.Path(args[0])
-    an7583 = pathlib.Path(args[1])
-
     rules1581 = dict(AN7581_RULES)
     if formal:
         rules1581.update(FORMAL_AN7581_EXTRA)
-
-    for f in (an7581, an7583):
-        if not f.is_file():
-            raise SystemExit(f"缺少 image 定义文件: {f}")
-
-    a1, d1 = patch_file(an7581, rules1581)
-    a2, d2 = patch_file(an7583, AN7583_RULES)
-    for f, added, deduped in ((an7581, a1, d1), (an7583, a2, d2)):
-        if added:
-            print(f"{f.name}: 补全 {len(added)} 个设备块 -> " +
-                  ", ".join(f"{dev}(+{len(toks)})" for dev, toks in added.items()) +
-                  ("；已清理重复项" if deduped else ""))
-        elif deduped:
-            print(f"{f.name}: 已清理 SUPPORTED_DEVICES 重复项")
-        else:
-            print(f"{f.name}: SUPPORTED_DEVICES 已完整，无需修改")
-    print(f"supported_devices 校验通过（AN7581 {len(rules1581)} 个设备块 / "
-          f"AN7583 {len(AN7583_RULES)} 个设备块）")
-
+    if not an7581.is_file():
+        raise SystemExit(f"缺少 image 定义文件: {an7581}")
+    added, deduped = patch_file(an7581, rules1581)
+    if added:
+        print(f"{an7581.name}: 补全 {len(added)} 个设备块 -> " +
+              ", ".join(f"{dev}(+{len(toks)})" for dev, toks in added.items()) +
+              ("；已清理重复项" if deduped else ""))
+    elif deduped:
+        print(f"{an7581.name}: 已清理 SUPPORTED_DEVICES 重复项")
+    else:
+        print(f"{an7581.name}: SUPPORTED_DEVICES 已完整，无需修改")
+    print(f"supported_devices 校验通过（AN7581 {len(rules1581)} 个设备块）")
 
 if __name__ == "__main__":
     main()

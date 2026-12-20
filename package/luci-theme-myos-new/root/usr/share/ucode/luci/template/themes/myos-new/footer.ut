@@ -1,6 +1,6 @@
 {% if (!blank_page): %}
  </main>
- <footer class="m-footer"><span>M-OS</span><span>{{ entityencode(version.luciname ?? 'LuCI') }} · {{ entityencode(ubus.call('system', 'board')?.release?.version ?? '') }}</span></footer>
+ <footer class="m-footer"><span>Mos</span><span>{{ entityencode(version.luciname ?? 'LuCI') }} · {{ entityencode(ubus.call('system', 'board')?.release?.version ?? '') }}</span></footer>
 </div>
 <script src="{{ media }}/app-shell.js?v=20261216-r15"></script>
 <script src="{{ media }}/notices.js?v=20261112-theme-polish2"></script>

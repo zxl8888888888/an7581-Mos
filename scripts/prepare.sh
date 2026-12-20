@@ -15,11 +15,11 @@ SRC="$REPO/ponwrt"
 SEED="${SEED_FILE:-$REPO/config/seed.config}"
 
 case "$SUBTARGET" in
-  an7581|an7583) ;;
+  an7581) ;;
   *) echo "::error::不支持的 Airoha 子目标: ${SUBTARGET}"; exit 1 ;;
 esac
 case "$MODEL:$SUBTARGET" in
-  hg5585f-ct:an7581|hg5585f-cu:an7581|xg-040g-md:an7581|xg-140g-md:an7581|xg-040g-mf:an7583|hg5382a:an7581|h3c_hm2004-du:an7581) ;;
+  hg5585f-ct:an7581|hg5585f-cu:an7581|xg-040g-md:an7581|xg-140g-md:an7581|hg5382a:an7581|h3c_hm2004-du:an7581) ;;
   *) echo "::error::机型与 Airoha 子目标不匹配: ${MODEL} / ${SUBTARGET}"; exit 1 ;;
 esac
 
@@ -48,7 +48,7 @@ git clone --depth 1 https://github.com/qwe-qaq/ponwrt.git "$SRC"
 cd "$SRC"
 
 # R16 版本标识：镜像内 openwrt_release/banner/os-release 的版本从上游
-# 默认的 SNAPSHOT 改为本仓库发版号 M-OS R<REVISION>（LuCI 状态页/首页同步生效）
+# 默认的 SNAPSHOT 改为本仓库发版号 Mos R<REVISION>（LuCI 状态页/首页同步生效）
 bash "$REPO/scripts/patch-version.sh" "$SRC" "$REPO"
 
 # 出厂默认 LAN IP 写进配置生成器（不使用 uci-defaults）：
@@ -100,16 +100,7 @@ set_kconfig(){
     echo "$2" >> "$KCFG"
   fi
 }
-if [ "$SUBTARGET" = "an7583" ]; then
-  # AN7583: ARMv8 Crypto Extensions 硬件路径 + NEON 软件回退 + XTS 模式。
-  for s in CONFIG_CRYPTO_AES_ARM64 CONFIG_CRYPTO_AES_ARM64_BS            CONFIG_CRYPTO_AES_ARM64_CE CONFIG_CRYPTO_AES_ARM64_CE_BLK            CONFIG_CRYPTO_AES_ARM64_CE_CCM CONFIG_CRYPTO_AES_ARM64_NEON_BLK            CONFIG_CRYPTO_GHASH_ARM64_CE CONFIG_CRYPTO_SHA1_ARM64_CE            CONFIG_CRYPTO_SHA256_ARM64 CONFIG_CRYPTO_SHA2_ARM64_CE            CONFIG_CRYPTO_SHA512_ARM64 CONFIG_CRYPTO_XTS; do
-    set_kconfig "$s" "${s}=y"
-  done
-  for s in CONFIG_CRYPTO_AES_ARM64_CE CONFIG_CRYPTO_AES_ARM64_CE_BLK            CONFIG_CRYPTO_AES_ARM64_NEON_BLK CONFIG_CRYPTO_AES_ARM64_BS            CONFIG_CRYPTO_GHASH_ARM64_CE CONFIG_CRYPTO_XTS; do
-    grep -qE "^${s}=y$" "$KCFG" || { echo "::error::内核配置未写入 ${s}"; exit 1; }
-  done
-  echo "MF：ARMv8 Crypto Extensions + NEON 回退 AES 加速已启用"
-elif [ "$SUBTARGET" = "an7581" ]; then
+if [ "$SUBTARGET" = "an7581" ]; then
   # AN7581: Cortex-A53 有 NEON，但没有 ARMv8 AES Crypto Extensions。
   # 启用 arm64 AES/NEON/BS（比通用 C 快，且 AN7581 可执行），关闭 CE 指令路径。
   for s in CONFIG_CRYPTO_AES CONFIG_CRYPTO_AEAD CONFIG_CRYPTO_AEAD2            CONFIG_CRYPTO_CTR CONFIG_CRYPTO_CCM CONFIG_CRYPTO_GCM            CONFIG_CRYPTO_GHASH CONFIG_CRYPTO_AES_ARM64            CONFIG_CRYPTO_AES_ARM64_NEON_BLK CONFIG_CRYPTO_AES_ARM64_BS            CONFIG_CRYPTO_XTS; do
@@ -160,7 +151,7 @@ endg
 # 2.4) OAF：把应用端源码和独立特征库复制进构建树
 #   - package/OpenAppFilter：appfilter / luci-app-oaf / kmod-oaf
 #   - package/oaf-feature：独立 feature.bin（不塞进 appfilter 包）
-#   三个机型（HG5382A/an7581、MD/an7581、MF/an7583）共用，内核模块按各自 target 重新编译
+#   各剩余机型（均为 AN7581）共用，内核模块按各自 target 重新编译
 # ---------------------------------------------------------------
 group "集成 OAF 源码与独立特征库"
 # PonWrt/onu feed 自带旧版 appfilter（6.x/v2.0），会与本地 7.0.3 冲突。
@@ -938,42 +929,23 @@ for k in $KEYS; do
   sed -i "s|^${k}=y|# ${k} is not set|" .config
 done
 
-# AN7583 的 XG-040G-MF UBI 设备还声明了首次烧录用 BL31/U-Boot 独立产物。
-# 本工作流只发布 sysupgrade.itb，且上面已关闭对应 bootloader/ATF 包；
-# 移除该临时源码树中的独立 ARTIFACT 规则，避免无关的 fiptool 产物步骤失败。
-if [ "$SUBTARGET" = "an7583" ]; then
-  MK="target/linux/airoha/image/an7583.mk"
-  [ -f "$MK" ] || { echo "::error::缺少 AN7583 image 定义: $MK"; exit 1; }
-  grep -q '^define Device/nokia_xg-040g-mf-ubi$' "$MK" || {
-    echo "::error::上游未找到 XG-040G-MF UBI profile，停止构建"
-    exit 1
-  }
-  sed -i -E '/^[[:space:]]*ARTIFACT/d' "$MK"
-  if grep -qE '^[[:space:]]*ARTIFACT' "$MK"; then
-    echo "::error::AN7583 独立 ARTIFACT 规则未能全部移除"
-    exit 1
-  fi
-  echo "AN7583: 已保留 sysupgrade.itb，跳过独立 bootloader artifacts"
-fi
-
 # ---------------------------------------------------------------
 # sysupgrade 元数据兼容修复：补全 image SUPPORTED_DEVICES
 # ---------------------------------------------------------------
 group "补全 image supported_devices（恢复系统内保留配置升级）"
-# fwtool_check_image（an7581/an7583 subtarget 均 REQUIRE_IMAGE_METADATA=1）
+# fwtool_check_image（an7581 subtarget 均 REQUIRE_IMAGE_METADATA=1）
 # 用板子 DTS compatible（/tmp/sysinfo/board_name）比对镜像 metadata 的
 # supported_devices。上游定义与之错位：
 #   - fiberhome/nokia 各变体交叉写了对方的名字（不含自身 compatible）
-#   - h3c_hm2004-du 与 an7583 的 mf/mf-ubi 完全未定义 SUPPORTED_DEVICES
+#   - h3c_hm2004-du 等设备完全未定义 SUPPORTED_DEVICES
 #     （append-metadata 因条件为假不写 metadata）
 # 结果：系统内（LuCI/sysupgrade）升级一律报
 #   「Device not supported by this image」/「Image metadata not present」
 # 被拒，只能走 U-Boot/recovery 引导刷写。补全后系统内保留配置升级恢复。
 MK1="target/linux/airoha/image/an7581.mk"
-MK2="target/linux/airoha/image/an7583.mk"
-[ -f "$MK1" ] && [ -f "$MK2" ] || { echo "::error::缺少 airoha image 定义文件"; exit 1; }
+[ -f "$MK1" ] || { echo "::error::缺少 airoha image 定义文件"; exit 1; }
 # 按设备块精确补全 SUPPORTED_DEVICES（只补缺失项、不产生重复条目，幂等）
-python3 "$REPO/scripts/patch-supported-devices.py" "$MK1" "$MK2" --formal
+python3 "$REPO/scripts/patch-supported-devices.py" "$MK1" --formal
 endg
 
 # 严格校验：用户要求的包必须全部入选
@@ -1033,9 +1005,9 @@ if grep -Eq '^CONFIG_PACKAGE_(tailscale|luci-app-tailscale)=y$' .config; then
   grep -E '^CONFIG_PACKAGE_.*tailscale' .config || true
   exit 1
 fi
-if [[ "$MODEL" == "xg-040g-md" || "$MODEL" == "xg-040g-mf" ]]; then
+if [[ "$MODEL" == "xg-040g-md" ]]; then
   if grep -Eq '^CONFIG_PACKAGE_(kmod-mt7915e|kmod-mt7916-firmware|airoha-en7581-mt7916-npu-firmware|wpad-openssl)=y$' .config; then
-    echo "::error::MD/MF 不应编入 MT7916 WiFi / WED / NPU 加速包"
+    echo "::error::MD 不应编入 MT7916 WiFi / WED / NPU 加速包"
     grep -E '^CONFIG_PACKAGE_.*(mt7915e|mt7916|wpad-openssl)' .config || true
     exit 1
   fi
