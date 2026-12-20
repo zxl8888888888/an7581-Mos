@@ -581,7 +581,7 @@ sed -i "/^var FW_BUILD_TIME = /s|__BUILD_TIME__|$BUILD_TIME|" "$OVL/www/luci-sta
 INJECTED="$(grep -o "FW_BUILD_TIME = '[^']*'" "$OVL/www/luci-static/resources/view/status/include/10_system.js" | head -1)"
 echo "BUILD_TIME 注入结果: $INJECTED"
 echo "$INJECTED" | grep -q "FW_BUILD_TIME = '20" || { echo "::error::固件编译时间注入失败"; exit 1; }
-grep -q "thermal_zone0" "$OVL/www/luci-static/resources/view/status/include/10_system.js" || {
+grep -Fq "thermal_zone*/temp" "$OVL/www/luci-static/resources/view/status/include/10_system.js" || {
   echo "::error::10_system.js 缺少温度数据源"; exit 1; }
 grep -q "debug/ppe/entries" "$OVL/www/luci-static/resources/view/status/include/10_system.js" || {
   echo "::error::10_system.js 缺少 PPE 数据源"; exit 1; }

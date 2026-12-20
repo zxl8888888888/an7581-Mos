@@ -428,7 +428,7 @@ return baseclass.extend({
 			L.resolveDefault(fs.read('/sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq'), ''),
 			L.resolveDefault(fs.read('/sys/devices/system/cpu/cpufreq/cpu0/cpuinfo_cur_freq'), ''),
 			L.resolveDefault(fs.exec('/bin/sh', ['-c', '/sbin/cpufreq_real 2>/dev/null']), {}),
-			L.resolveDefault(fs.read('/sys/class/thermal/thermal_zone0/temp'), ''),
+			L.resolveDefault(fs.exec('/bin/sh', ['-c', 'cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -n | tail -n 1']), {}),
 			L.resolveDefault(fs.read('/sys/kernel/debug/ppe/entries'), ''),
 			uci.load('system')
 		]);
@@ -446,7 +446,7 @@ return baseclass.extend({
 		    freqk2      = parseInt(data[8], 10),
 		    freqk3      = parseInt(data[9], 10),
 		    freqk0      = (L.isObject(data[10]) && typeof data[10].stdout == 'string') ? parseInt(data[10].stdout, 10) : 0,
-		    tempk       = parseInt(data[11], 10) || 0,
+		    tempk       = (L.isObject(data[11]) && typeof data[11].stdout == 'string') ? (parseInt(data[11].stdout, 10) || 0) : (parseInt(data[11], 10) || 0),
 		    ppeRaw      = (typeof data[12] == 'string') ? data[12] : '';
 
 		luciversion = luciversion.branch + ' ' + luciversion.revision;
@@ -487,8 +487,7 @@ return baseclass.extend({
 		   一律视为读失败隐藏该行，不渲染 0/0 误报（真空表读出的也是空串） */
 		var ppestr = ppeRaw ? parsePpeEntries(ppeRaw) : null;
 
-		/* 温度：直读 thermal_zone0（毫摄氏度，cpu-thermal 区）走 fs.read
-		   通道，独立一行只显示一遍，架构行不带温度；无效读数整行隐藏 */
+		/* 温度：读取所有 thermal_zone 最大值（兼容 040G-MF），fs.exec 通道 */
 		var tempstr = (tempk > 0 && tempk < 150000) ? 'CPU: ' + (tempk / 1000).toFixed(1) + '°C' : null;
 
 		/* 固件编译时间：编译时注入（占位符用 indexOf 检测，避免 sed 误伤本行） */
@@ -541,7 +540,7 @@ sed -i "/^var FW_BUILD_TIME = /s|__BUILD_TIME__|$BUILD_TIME|" "$OVL/www/luci-sta
 INJECTED="$(grep -o "FW_BUILD_TIME = '[^']*'" "$OVL/www/luci-static/resources/view/status/include/10_system.js" | head -1)"
 echo "BUILD_TIME 注入结果: $INJECTED"
 echo "$INJECTED" | grep -q "FW_BUILD_TIME = '20" || { echo "::error::固件编译时间注入失败"; exit 1; }
-grep -q "thermal_zone0" "$OVL/www/luci-static/resources/view/status/include/10_system.js" || {
+grep -Fq "thermal_zone*/temp" "$OVL/www/luci-static/resources/view/status/include/10_system.js" || {
   echo "::error::10_system.js 缺少温度数据源"; exit 1; }
 grep -q "debug/ppe/entries" "$OVL/www/luci-static/resources/view/status/include/10_system.js" || {
   echo "::error::10_system.js 缺少 PPE 数据源"; exit 1; }
