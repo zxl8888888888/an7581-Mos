@@ -18,6 +18,7 @@
 struct en75xx_zsi;
 
 struct en75xx_zsi *en75xx_zsi_get(struct device *dev, const char *phandle_name);
+unsigned int en75xx_zsi_dbg_mode(void);
 void en75xx_zsi_put(struct en75xx_zsi *zsi);
 
 /* Bring the SoC into ZSI mode: route, pinmux, PCM clock, wrapper enable. */

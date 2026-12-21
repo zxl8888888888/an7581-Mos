@@ -326,8 +326,8 @@ static int le9642_detect(struct le9642_slic *slic)
 
 	if (id[0] != VP886_RCN_LE964X ||
 	    (id[1] != VP886_PCN_LE9642 && id[1] != VP886_PCN_LE9641)) {
-		dev_err(slic->dev, "unexpected chip id %02x %02x\n",
-			id[0], id[1]);
+		dev_err(slic->dev, "unexpected chip id %02x %02x (zsi_read_mode=%u)\n",
+			id[0], id[1], en75xx_zsi_dbg_mode());
 		return -ENODEV;
 	}
 

@@ -105,6 +105,16 @@ MODULE_PARM_DESC(zsi_gap_us,
 	"inter-byte gap in us (default 5000; below ~2000 the SLIC mis-parses "
 	"profile streams)");
 
+/* Runtime experiment knobs for AN7581 bring-up (defaults keep old behaviour). */
+static unsigned int zsi_read_mode;
+module_param(zsi_read_mode, uint, 0644);
+unsigned int en75xx_zsi_dbg_mode(void) { return zsi_read_mode; }
+EXPORT_SYMBOL_GPL(en75xx_zsi_dbg_mode);
+MODULE_PARM_DESC(zsi_read_mode, "read sequence variant: bit0 skip EC select, bit1 skip NOOP");
+static unsigned int zsi_force_gap_us;
+module_param(zsi_force_gap_us, uint, 0644);
+MODULE_PARM_DESC(zsi_force_gap_us, "override DT airoha,zsi-gap-us when >= 500");
+
 /* ------------------------------------------------------------------ */
 /* Byte level                                                          */
 /* ------------------------------------------------------------------ */
@@ -321,18 +331,22 @@ int en75xx_zsi_read_reg(struct en75xx_zsi *zsi, u8 ec, u8 reg,
 
 	mutex_lock(&zsi->lock);
 
-	ret = zsi_select_ec_locked(zsi, ec);
-	if (ret)
-		goto out;
+	if (!(zsi_read_mode & 1)) {
+		ret = zsi_select_ec_locked(zsi, ec);
+		if (ret)
+			goto out;
+	}
 
 	ret = zsi_write_byte(zsi, reg);
 	if (ret)
 		goto out;
 
 	/* aligns the read framing; without it every byte is off by one */
-	ret = zsi_write_byte(zsi, VP886_NOOP);
-	if (ret)
-		goto out;
+	if (!(zsi_read_mode & 2)) {
+		ret = zsi_write_byte(zsi, VP886_NOOP);
+		if (ret)
+			goto out;
+	}
 
 	for (i = 0; i < len; i++) {
 		ret = zsi_read_byte(zsi, &buf[i]);
@@ -468,6 +482,8 @@ static int en75xx_zsi_probe(struct platform_device *pdev)
 	device_property_read_u32(dev, "airoha,zsi-gap-us", &zsi->gap_us);
 	if (zsi->gap_us < 500)
 		zsi->gap_us = 500;
+	if (zsi_force_gap_us >= 500)
+		zsi->gap_us = zsi_force_gap_us;
 
 	mutex_lock(&en75xx_zsi_list_lock);
 	list_add_tail(&zsi->node, &en75xx_zsi_list);
