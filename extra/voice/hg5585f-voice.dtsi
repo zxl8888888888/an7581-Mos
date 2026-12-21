@@ -1,0 +1,63 @@
+// AN7581 (HG5585F-CT) FXS voice: PCM engine + ZSI transport + Le9642 SLIC.
+//
+// The LE9642 is a ZSI part: its control channel is multiplexed over the PCM
+// pins, so the board claims the eight-pin pcm_spi group instead of pcm1/pcm2,
+// and the same state is shared by the PCM engine and the ZSI wrapper.
+// GPIO18..25 are otherwise unused on this board.
+//
+// One FXS line, PCM bus timeslot 4 (the first channel of the default table).
+// The pcm0 interrupt is GIC SPI 27 (vendor DT <0 0x1b 4>) and the two reset
+// lines are EN7581_PCM1_RST / EN7581_PCM1_ZSI_ISI_RST (see en7581-reset.h).
+
+&en7581_pinctrl {
+	pcm_spi_pins: pcm-spi-pins {
+		mux {
+			function = "pcm_spi";
+			groups = "pcm_spi";
+		};
+	};
+};
+
+/ {
+	pcm0: pcm@1fbd0000 {
+		compatible = "airoha,an7581-pcm";
+		reg = <0x0 0x1fbd0000 0x0 0x1000>;
+		reg-names = "pcm";
+		interrupts = <GIC_SPI 27 IRQ_TYPE_LEVEL_HIGH>;
+		resets = <&scuclk EN7581_PCM1_RST>;
+		reset-names = "pcm";
+		pinctrl-names = "default";
+		pinctrl-0 = <&pcm_spi_pins>;
+		airoha,pcm-interface-control = <0xf5071306>;
+		airoha,tx-slot-config = <0x10301020 0x10501040 0x10701060 0x10901080>;
+		airoha,rx-slot-config = <0x10301020 0x10501040 0x10701060 0x10901080>;
+		airoha,dma-channel-mask = <0x0f>;
+		status = "okay";
+	};
+
+	zsi0: zsi@1fbd1000 {
+		compatible = "airoha,an7581-zsi";
+		reg = <0x0 0x1fbd1000 0x0 0x1000>;
+		reg-names = "zsi";
+		resets = <&scuclk EN7581_PCM1_ZSI_ISI_RST>;
+		reset-names = "zsi";
+		clocks = <&scuclk EN7523_CLK_SLIC>;
+		clock-names = "slic";
+		pinctrl-names = "default";
+		pinctrl-0 = <&pcm_spi_pins>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+		airoha,zsi-gap-us = <5000>;
+		status = "okay";
+
+		slic0: slic@0 {
+			compatible = "microsemi,le9642";
+			reg = <0>;
+			airoha,zsi = <&zsi0>;
+			airoha,pcm = <&pcm0>;
+			airoha,lines = <1>;
+			airoha,bus-slots = <4 6>;
+			status = "okay";
+		};
+	};
+};

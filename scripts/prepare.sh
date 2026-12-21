@@ -171,11 +171,22 @@ if find "$SRC/package/feeds" -maxdepth 4 \
   echo "::error::feed 中仍有旧 OAF 包（appfilter/open-app-filter/luci-app-oaf）"; exit 1
 fi
 
-for p in OpenAppFilter oaf-feature luci-theme-myos-new; do
+for p in OpenAppFilter oaf-feature luci-theme-myos-new en75xx-voip; do
   [ -d "$REPO/package/$p" ] || { echo "::error::仓库缺少 package/$p"; exit 1; }
   rm -rf "$SRC/package/$p"
   cp -a "$REPO/package/$p" "$SRC/package/$p"
 done
+
+# --- AN7581 voice: en75xx-voip PCM/ZSI/Le9642 stack + HG5585F DTS ---
+if [ "$MODEL" = "hg5585f-ct" ]; then
+  DTSVOICE="$SRC/target/linux/airoha/dts/an7581-fiberhome-hg5585f-ct-common.dtsi"
+  [ -f "$DTSVOICE" ] || { echo "::error::缺少 HG5585F CT dtsi: $DTSVOICE"; exit 1; }
+  if ! grep -q 'pcm0: pcm@1fbd0000' "$DTSVOICE"; then
+    cat "$REPO/extra/voice/hg5585f-voice.dtsi" >> "$DTSVOICE"
+    echo "HG5585F voice DTS appended"
+  fi
+  grep -q 'compatible = "airoha,an7581-pcm"' "$DTSVOICE" || { echo "::error::voice DTS 注入失败"; exit 1; }
+fi
 
 grep -q '^PKG_VERSION:=7.0.3$' "$SRC/package/OpenAppFilter/open-app-filter/Makefile" || {
   echo "::error::本地 appfilter 不是 7.0.3"; exit 1; }
