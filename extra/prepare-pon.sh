@@ -92,6 +92,8 @@ python3 "$REPO/scripts/patch-luci-light-theme.py" "$LIGHTMK"
 rm -rf "$SRC/package/luci-theme-myos-new"
 mkdir -p "$SRC/package"
 cp -a "$REPO/package/luci-theme-myos-new" "$SRC/package/"
+rm -rf "$SRC/package/luci-theme-7dollar"
+cp -a "$REPO/package/luci-theme-7dollar" "$SRC/package/"
 endg
 
 # ---------------------------------------------------------------
@@ -518,7 +520,7 @@ group "校验个人光猫专版包集合"
 # 正向：必须全部入选（PON/ONU 核心 + NPU/超频 + 中文 + BBR + 唯一 MYOS 主题）
 for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-debug zoneinfo-core zoneinfo-asia \
          luci-app-airoha-npu \
-         luci-theme-myos-new luci-i18n-base-zh-cn kmod-tcp-bbr kmod-sched autocore; do
+         luci-theme-myos-new luci-theme-7dollar luci-i18n-base-zh-cn kmod-tcp-bbr kmod-sched autocore; do
   if ! grep -q "^CONFIG_PACKAGE_${p}=y$" .config; then
     echo "::error::个人光猫专版缺少 ${p}"
     exit 1

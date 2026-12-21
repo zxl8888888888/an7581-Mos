@@ -170,7 +170,7 @@ if find "$SRC/package/feeds" -maxdepth 4 \
   echo "::error::feed 中仍有旧 OAF 包（appfilter/open-app-filter/luci-app-oaf）"; exit 1
 fi
 
-for p in OpenAppFilter oaf-feature luci-theme-myos-new; do
+for p in OpenAppFilter oaf-feature luci-theme-myos-new luci-theme-7dollar; do
   [ -d "$REPO/package/$p" ] || { echo "::error::仓库缺少 package/$p"; exit 1; }
   rm -rf "$SRC/package/$p"
   cp -a "$REPO/package/$p" "$SRC/package/$p"
@@ -960,7 +960,7 @@ for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-d
          luci-app-airoha-npu luci-app-openclash \
          luci-app-cpufreq \
          zoneinfo-core zoneinfo-asia \
-         luci-theme-myos-new luci-i18n-base-zh-cn \
+         luci-theme-myos-new luci-theme-7dollar luci-i18n-base-zh-cn \
          usb-modeswitch kmod-usb-net-qmi-wwan chat comgt \
          kmod-usb-serial-sierrawireless kmod-mtk-t7xx \
          autocore kmod-crypto-hw-eip93 kmod-cryptodev openssl-util \

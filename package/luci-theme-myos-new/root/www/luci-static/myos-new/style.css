@@ -122,9 +122,9 @@ small,.m-muted{color:var(--m-muted)}.m-error{color:#d43535}
 .m-wifi-icon{font-size:21px;color:var(--m-blue);background:var(--m-blue-soft);border-radius:11px;width:40px;height:40px;display:grid;place-items:center}
 .m-wifi-row strong{font-size:.79rem;display:block;overflow-wrap:anywhere}.m-wifi-row small{font-size:.67rem}.m-wifi-row .m-badge{margin-left:auto;white-space:nowrap}
 .m-product{min-height:315px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:30px 20px}
-.m-product::after{content:'';position:absolute;top:17px;right:19px;width:30px;height:30px;background:url('brand.png') center/contain no-repeat;opacity:.86;pointer-events:none}
 .m-product-kicker{font-size:.62rem;letter-spacing:.15em;color:var(--m-muted);text-transform:uppercase}
 .m-product-image{width:100%;height:200px;object-fit:contain;margin:10px 0;filter:drop-shadow(0 16px 14px rgba(0,0,0,.10))}
+.m-product-apple{width:120px;height:108px;margin:10px auto}
 .m-product h2{font-size:1.3rem;margin:8px 0 4px;letter-spacing:-.035em}.m-product p{font-size:.73rem;color:var(--m-muted);margin:0}
 .m-generic-device{font-size:78px;color:var(--m-blue);padding:50px}.m-product-line{height:3px;width:28px;background:var(--m-blue);border-radius:2px;margin-top:17px}
 .m-traffic-values{display:flex;justify-content:space-between;gap:12px;margin-bottom:18px}.m-traffic-values label{display:block;font-size:.68rem;color:var(--m-muted);margin-bottom:3px}

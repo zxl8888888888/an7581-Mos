@@ -27,8 +27,8 @@
 - 常用插件：SmartDNS / UPnP / SQM 智能队列（全中文）
 - EIP93 硬件加密引擎 + cryptodev、AN7581 ARM64/NEON/BS 软件 AES、CPU 超频（devmem 路径）、airoha NPU 界面
 - 概览页 CPU 频率 / 温度 / 编译时间全部正常显示（autocore + 直读内核节点）
-- 固件版本显示 **Mos R16h**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
-- 中文界面（luci-i18n-zh-cn）、仅保留默认 MYOS-NEW UI 面板（R16e 删除 Argon 等其他主题）、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16b 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
+- 固件版本显示 **Mos R16i**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
+- 中文界面（luci-i18n-zh-cn）、默认 MYOS-NEW（Mos）面板，另含可选 7Dollar 主题（R16e 删除 Argon/Bootstrap）、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16b 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
 - HG5585F-CT 带 WiFi 构建依赖 `gcc-riscv64-unknown-elf` / `binutils-riscv64-unknown-elf`（编译 MT7916 NPU 固件补丁），工作流已自动安装并在 prepare 阶段预检
 - QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
 
@@ -49,6 +49,19 @@
   ```
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
+
+## R16i 变更（2026-12-21）
+
+- 本地网关卡片的 `▤` 占位图标改为主题 Apple 图标（`brand.png`），不再只显示右上角附加图标
+- 修复设备信息仍显示 `M-OS`：
+  - MYOS 首页视图从 `home.js` 改名为 `home-mos.js`，控制器与 Makefile 同步更新
+  - 新 URL 绕过浏览器对旧 `home.js` 的缓存，设备信息重新读取 `Mos` 品牌
+- 增加可选主题 **7Dollar**（`itsmaiGe/luci-theme-7dollar` 1.0.22）：
+  - 本地集成 `package/luci-theme-7dollar`
+  - 所有版本构建包含，默认主题仍为 Mos，可在语言和界面切换
+  - 不覆盖已选主题；`98-prune-themes` / `99-myos-new` 保留 `Mos` 与 `7Dollar`
+- `weather.js` / `style.css` 缓存版本更新为 `20261221-r16i`
+- 版本升到 **R16i**，正式版批次仍为 **B27**
 
 ## R16h 变更（2026-12-21）
 

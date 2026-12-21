@@ -85,6 +85,8 @@ python3 "$REPO/scripts/patch-luci-light-theme.py" "$LIGHTMK"
 rm -rf "$SRC/package/luci-theme-myos-new"
 mkdir -p "$SRC/package"
 cp -a "$REPO/package/luci-theme-myos-new" "$SRC/package/"
+rm -rf "$SRC/package/luci-theme-7dollar"
+cp -a "$REPO/package/luci-theme-7dollar" "$SRC/package/"
 endg
 
 # ---------------------------------------------------------------
@@ -855,7 +857,7 @@ for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-d
          luci-app-qmodem-ttlfw4 \
          sms-forwarder-next \
          luci-app-airoha-npu \
-         luci-app-openclash luci-app-passwall luci-i18n-base-zh-cn luci-theme-myos-new \
+         luci-app-openclash luci-app-passwall luci-i18n-base-zh-cn luci-theme-myos-new luci-theme-7dollar \
          xray-core \
          zoneinfo-core zoneinfo-asia \
          luci-app-librespeed librespeed-go \

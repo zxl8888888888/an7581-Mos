@@ -2,7 +2,7 @@ module("luci.controller.myos_new", package.seeall)
 
 function index()
     local active = require("luci.model.uci").cursor():get("luci", "main", "mediaurlbase") == "/luci-static/myos-new"
-    local page = entry({"admin", "myos"}, view("myos-new/home"), active and _("首页") or nil, 1)
+    local page = entry({"admin", "myos"}, view("myos-new/home-mos"), active and _("首页") or nil, 1)
     page.dependent = false
     entry({"admin", "myos", "data"}, call("snapshot")).leaf = true
     entry({"admin", "myos", "fast"}, call("fast_snapshot")).leaf = true

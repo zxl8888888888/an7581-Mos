@@ -41,7 +41,7 @@ jobs:
       fail-fast: false          # 一个机型失败不影响其他继续产出
       matrix:
         include:
-          # R16h：移除 AN7583 / XG-040G-MF，仅构建 AN7581 机型
+          # R16i：移除 AN7583 / XG-040G-MF，仅构建 AN7581 机型
           - model: hg5382a
             profile: fiberhome_hg5382a
             subtarget: an7581
@@ -56,7 +56,7 @@ jobs:
             subtarget: an7581
     env:
       FORCE_UNSAFE_CONFIGURE: "1"
-      # 正式版固件批次（R16h 起 B27）
+      # 正式版固件批次（R16i 起 B27）
       FW_BATCH: "B27"
     steps:
       - name: 检出本仓库（配置与脚本）
@@ -193,4 +193,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "HG5382A / HG5585F-CT / MD / XG-140G-MD 定制版 $(date +%Y%m%d-%H%M)" \
-            --notes "R16h（2026-12-21）：MYOS_NEW 显示名改 Mos；修复天气上方日期/时间/星期/农历（更新 weather.js/style.css 缓存版本）；本地网关卡增加 Apple 图标；彻底移除 luci-theme-bootstrap，仅保留 MYOS-NEW；R16h，正式版批次 B27。" || true
+            --notes "R16i（2026-12-21）：本地网关 ▤ 改为 Apple 图标；MYOS 首页改名为 home-mos.js 绕过旧缓存，设备信息恢复 Mos；加入可选 7Dollar 主题（默认仍 Mos）；R16i，正式版批次 B27。" || true

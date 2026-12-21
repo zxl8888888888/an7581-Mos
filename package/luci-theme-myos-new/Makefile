@@ -43,7 +43,7 @@ define Package/luci-theme-myos-new/install
 	$(INSTALL_DATA) ./root/www/luci-static/myos-new/*.js $(1)/www/luci-static/myos-new/
 	$(INSTALL_DATA) ./root/www/luci-static/myos-new/*.png $(1)/www/luci-static/myos-new/
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/myos-new
-	$(INSTALL_DATA) ./root/www/luci-static/resources/view/myos-new/home.js $(1)/www/luci-static/resources/view/myos-new/
+	$(INSTALL_DATA) ./root/www/luci-static/resources/view/myos-new/home-mos.js $(1)/www/luci-static/resources/view/myos-new/
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/icons
 	$(INSTALL_DATA) ./root/www/luci-static/resources/icons/*.svg $(1)/www/luci-static/resources/icons/
 	$(INSTALL_DIR) $(1)/usr/share/ucode/luci/template/themes/myos-new

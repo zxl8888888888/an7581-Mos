@@ -56,8 +56,8 @@ class ModelConfigTest(unittest.TestCase):
         )
         self.assertNotIn(forbidden, self.build)
 
-    def test_revision_is_r16h(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16h")
+    def test_revision_is_r16i(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16i")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -65,7 +65,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R16h-", out)
+        self.assertIn("-R16i-", out)
 
     def test_r16_firmware_version_replaces_snapshot(self):
         # patch-version.sh 必须把上游 version.mk 的 SNAPSHOT/PonWrt 默认值
@@ -87,7 +87,7 @@ class ModelConfigTest(unittest.TestCase):
                 text=True,
             )
             patched = vmf.read_text()
-            self.assertIn("VERSION_NUMBER),R16h)", patched)
+            self.assertIn("VERSION_NUMBER),R16i)", patched)
             self.assertIn("VERSION_DIST),Mos)", patched)
             self.assertNotIn(",SNAPSHOT)", patched)
             self.assertNotIn(",PonWrt)", patched)
@@ -197,7 +197,7 @@ class ModelConfigTest(unittest.TestCase):
 
     def test_r16f_weather_card_in_sidebar(self):
         root = REPO / "package/luci-theme-myos-new/root"
-        home = (root / "www/luci-static/resources/view/myos-new/home.js").read_text()
+        home = (root / "www/luci-static/resources/view/myos-new/home-mos.js").read_text()
         weather = (root / "www/luci-static/myos-new/weather.js").read_text()
         header = (root / "usr/share/ucode/luci/template/themes/myos-new/header.ut").read_text()
         footer = (root / "usr/share/ucode/luci/template/themes/myos-new/footer.ut").read_text()
@@ -267,6 +267,15 @@ class ModelConfigTest(unittest.TestCase):
         for script in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
             self.assertIn("patch-luci-light-theme.py", (REPO / script).read_text(), script)
         self.assertTrue((REPO / "scripts/patch-luci-light-theme.py").exists())
+        # 7Dollar 作为可选主题保留，默认主题仍是 Mos
+        self.assertTrue((REPO / "package/luci-theme-7dollar/Makefile").exists())
+        for seed in ("config/seed.config", "extra/seed-personal.config", "extra/seed-pon.config"):
+            self.assertIn("CONFIG_PACKAGE_luci-theme-7dollar=y", (REPO / seed).read_text(), seed)
+        for script in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
+            self.assertIn("luci-theme-7dollar", (REPO / script).read_text(), script)
+        for f in ("98-prune-themes", "99-myos-new"):
+            text = (REPO / "package/luci-theme-myos-new/root/etc/uci-defaults" / f).read_text()
+            self.assertIn("7Dollar", text, f)
 
     def test_r16g_no_mf_build_support(self):
         for wf in (".github/workflows/build.yml", ".github/workflows/build-personal.yml", ".github/workflows/build-pon.yml"):
@@ -485,9 +494,11 @@ class ModelConfigTest(unittest.TestCase):
         brand = root / "root/www/luci-static/myos-new/brand.png"
         self.assertTrue(brand.exists())
         self.assertLess(brand.stat().st_size, 200_000)
+        home = (root / "root/www/luci-static/resources/view/myos-new/home-mos.js").read_text()
+        self.assertIn("m-product-apple", home)
+        self.assertIn("L.media('brand.png')", home)
         style = (root / "root/www/luci-static/myos-new/style.css").read_text()
-        self.assertIn(".m-product::after", style)
-        self.assertIn("brand.png", style)
+        self.assertIn(".m-product-apple", style)
 
     def test_r15_nav_cache_icon_and_phone_block_removed(self):
         root = REPO / "package/luci-theme-myos-new"
