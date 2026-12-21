@@ -1,6 +1,6 @@
 # AN7581 FTTR 光猫第三方固件
 
-基于 [pbs05/ponwrt](https://github.com/pbs05/ponwrt)（OpenWrt main / 内核 6.18，APK 包管理）为 Airoha AN7581 平台 FTTR 光猫定制的固件，GitHub Actions 全自动构建，产物发布在 [Releases](https://github.com/luxinxin0378-create/an7581-HG5585-md-mf/releases)。
+基于 [pbs05/ponwrt](https://github.com/pbs05/ponwrt)（OpenWrt main / 内核 6.18，APK 包管理）为 Airoha AN7581 平台 FTTR 光猫定制的固件，GitHub Actions 全自动构建，产物发布在 [Releases](https://github.com/zxl8888888888/an7581-Mos/releases)。
 
 ## 支持机型
 
