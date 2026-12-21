@@ -231,7 +231,14 @@ int en75xx_zsi_slic_reset(struct en75xx_zsi *zsi)
 	int ret;
 
 	if (zsi->rst) {
-		ret = reset_control_reset(zsi->rst);
+		/* The Airoha clk-en7523 reset controller has no ->reset op
+		 * (only assert/deassert), so reset_control_reset() returns
+		 * -ENOTSUPP.  Pulse the line the same way the vendor does. */
+		ret = reset_control_assert(zsi->rst);
+		if (ret)
+			return ret;
+		usleep_range(5000, 6000);
+		ret = reset_control_deassert(zsi->rst);
 		if (ret)
 			return ret;
 		usleep_range(20000, 25000);
