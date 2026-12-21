@@ -20,6 +20,8 @@ LUCI_PKGARCH:=all
 # drops @container (the home page then falls into one column), jsmin misreads some regex literals.
 LUCI_MINIFY_CSS:=0
 LUCI_MINIFY_JS:=0
+# R16i: buildroot precompile lacks the installed luci.7dollar module path
+LUCI_MINIFY_UT:=0
 
 PKG_LICENSE:=Apache-2.0
 PKG_MAINTAINER:=itsmaiGe <https://github.com/itsmaiGe>
