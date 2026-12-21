@@ -171,7 +171,7 @@ if find "$SRC/package/feeds" -maxdepth 4 \
   echo "::error::feed 中仍有旧 OAF 包（appfilter/open-app-filter/luci-app-oaf）"; exit 1
 fi
 
-for p in OpenAppFilter oaf-feature luci-theme-myos-new en75xx-voip; do
+for p in OpenAppFilter oaf-feature luci-theme-myos-new en75xx-voip asterisk-chan-en75xx; do
   [ -d "$REPO/package/$p" ] || { echo "::error::仓库缺少 package/$p"; exit 1; }
   rm -rf "$SRC/package/$p"
   cp -a "$REPO/package/$p" "$SRC/package/$p"
