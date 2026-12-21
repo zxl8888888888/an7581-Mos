@@ -28,7 +28,7 @@
 - EIP93 硬件加密引擎 + cryptodev、AN7581 ARM64/NEON/BS 软件 AES、CPU 超频（devmem 路径）、airoha NPU 界面
 - 概览页 CPU 频率 / 温度 / 编译时间全部正常显示（autocore + 直读内核节点）
 - 固件版本显示 **Mos R16i**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
-- 中文界面（luci-i18n-zh-cn）、默认 MYOS-NEW（Mos）面板，另含可选 7Dollar 主题（R16e 删除 Argon/Bootstrap）、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16b 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
+- 中文界面（luci-i18n-zh-cn）、默认 MYOS-NEW（Mos）面板，另含可选 7Dollar 主题（Argon/Bootstrap 已移除）、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16b 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
 - HG5585F-CT 带 WiFi 构建依赖 `gcc-riscv64-unknown-elf` / `binutils-riscv64-unknown-elf`（编译 MT7916 NPU 固件补丁），工作流已自动安装并在 prepare 阶段预检
 - QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
 
@@ -201,7 +201,7 @@
   脚本改名为 `app-shell.js` 并更新版本查询，强制浏览器重新加载；侧栏、折叠菜单和首页导航恢复。
 - 登录页与登录后品牌图标仍显示旧图：所有 `brand.png` 引用增加新版本参数，绕过旧缓存；左上/登录图标统一为苹果图标。
 - **删除手机上报拦截功能**：移除 `phone-report-block` 包、右上角开关、`phone-block.js`、控制器接口、后台脚本和内置清单。
-- 保留 Mos 品牌、已移除的搜索设置、CPU 温度优化、XG-140G 显示修复和 5 机型支持。
+- 保留 Mos 品牌、已移除的搜索设置、CPU 温度优化、XG-140G 显示修复和 4 机型支持。
 - 版本升到 **R15**。
 
 ## R13d 变更（2026-12-16）
