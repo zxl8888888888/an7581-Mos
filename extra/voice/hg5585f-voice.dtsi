@@ -43,8 +43,7 @@
 		reset-names = "zsi";
 		clocks = <&scuclk EN7523_CLK_SLIC>;
 		clock-names = "slic";
-		pinctrl-names = "default";
-		pinctrl-0 = <&pcm_spi_pins>;
+		/* pcm0 already owns pcm_spi_pins; pinctrl rejects a second claim */
 		#address-cells = <1>;
 		#size-cells = <0>;
 		airoha,zsi-gap-us = <5000>;
