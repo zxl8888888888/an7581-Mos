@@ -173,4 +173,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "个人版精简固件 $(date +%Y%m%d-%H%M)" \
-            --notes "R16g（2026-12-20）：个人精简版仅 XG-040G-MD（AN7581），取消 AN7583/MF 构建；主题品牌 M-OS → Mos；侧栏日期时间星期农历 + 天气；R16g，批次 P27。" || true
+            --notes "R16h（2026-12-21）：主题显示名 MYOS_NEW → Mos；移除 luci-theme-bootstrap；修复侧栏日期时间星期农历缓存版本；R16h，批次 P27。" || true

@@ -78,6 +78,9 @@ cat feeds.conf
 OCLUA="$SRC/feeds/luci/applications/luci-app-openclash/luasrc/openclash.lua"
 [ -f "$OCLUA" ] || { echo "::error::缺少 luci-app-openclash 源码: $OCLUA"; exit 1; }
 python3 "$REPO/scripts/patch-openclash-speed.py" "$OCLUA"
+LIGHTMK="$SRC/feeds/luci/collections/luci-light/Makefile"
+[ -f "$LIGHTMK" ] || { echo "::error::缺少 luci-light 源文件: $LIGHTMK"; exit 1; }
+python3 "$REPO/scripts/patch-luci-light-theme.py" "$LIGHTMK"
 # R16e：个人版也仅保留默认 MYOS-NEW UI 面板
 rm -rf "$SRC/package/luci-theme-myos-new"
 mkdir -p "$SRC/package"
@@ -891,7 +894,7 @@ done
 # 反向：确认精简目标确实不在固件里
 # （EIP93/cryptodev/cpufreq 已按用户要求重新引入；Tailscale 已按用户要求移除，换 ddnsto；
 #   PassWall 内核按用户要求只内置 Xray，SingBox 必须不在）
-for p in luci-theme-argon luci-theme-mac luci-theme-aurora luci-app-aurora-config luci-theme-vantage \
+for p in luci-theme-bootstrap luci-theme-argon luci-theme-mac luci-theme-aurora luci-app-aurora-config luci-theme-vantage \
          luci-app-vantage luci-app-passwall2 luci-app-ssr-plus \
          tailscale luci-app-tailscale \
          luci-app-qmodem luci-app-qmodem-sms luci-app-qmodem-mwan \

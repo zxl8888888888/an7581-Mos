@@ -85,6 +85,9 @@ FEEDS
 cat feeds.conf
 ./scripts/feeds update -a
 ./scripts/feeds install -a
+LIGHTMK="$SRC/feeds/luci/collections/luci-light/Makefile"
+[ -f "$LIGHTMK" ] || { echo "::error::缺少 luci-light 源文件: $LIGHTMK"; exit 1; }
+python3 "$REPO/scripts/patch-luci-light-theme.py" "$LIGHTMK"
 # R16e：光猫版也仅保留默认 MYOS-NEW UI 面板
 rm -rf "$SRC/package/luci-theme-myos-new"
 mkdir -p "$SRC/package"
@@ -537,7 +540,7 @@ for p in qmodem qfirehose \
          luci-app-samba4 luci-app-minidlna luci-app-diskman filebrowser \
          bash python3 jq htop \
          usb-modeswitch kmod-usb-net-qmi-wwan kmod-mtk-t7xx \
-         luci-theme-argon luci-theme-aurora luci-app-aurora-config \
+         luci-theme-bootstrap luci-theme-argon luci-theme-aurora luci-app-aurora-config \
          luci-theme-vantage luci-app-vantage luci-app-passwall \
          kmod-crypto-hw-eip93 kmod-cryptodev luci-app-cpufreq ; do
   if grep -q "^CONFIG_PACKAGE_${p}=y$" .config; then

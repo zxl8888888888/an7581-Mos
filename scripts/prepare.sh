@@ -145,6 +145,9 @@ cat feeds.conf
 OCLUA="$SRC/feeds/luci/applications/luci-app-openclash/luasrc/openclash.lua"
 [ -f "$OCLUA" ] || { echo "::error::缺少 luci-app-openclash 源码: $OCLUA"; exit 1; }
 python3 "$REPO/scripts/patch-openclash-speed.py" "$OCLUA"
+LIGHTMK="$SRC/feeds/luci/collections/luci-light/Makefile"
+[ -f "$LIGHTMK" ] || { echo "::error::缺少 luci-light 源文件: $LIGHTMK"; exit 1; }
+python3 "$REPO/scripts/patch-luci-light-theme.py" "$LIGHTMK"
 endg
 
 # ---------------------------------------------------------------
@@ -975,7 +978,7 @@ for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-d
   fi
 done
 # 主题反向校验：R16e 只允许默认 MYOS-NEW，其他主题不得被 feeds 依赖带入
-if grep -Eq '^CONFIG_PACKAGE_(luci-theme-argon|luci-theme-aurora|luci-theme-vantage|luci-app-aurora-config|luci-app-vantage)=y$' .config; then
+if grep -Eq '^CONFIG_PACKAGE_(luci-theme-argon|luci-theme-bootstrap|luci-theme-aurora|luci-theme-vantage|luci-app-aurora-config|luci-app-vantage)=y$' .config; then
   echo "::error::正式版仅允许 MYOS-NEW，检测到其他 UI 主题"
   grep -E '^CONFIG_PACKAGE_.*(theme|aurora|vantage)' .config || true
   exit 1

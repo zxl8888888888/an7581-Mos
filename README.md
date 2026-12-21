@@ -27,7 +27,7 @@
 - 常用插件：SmartDNS / UPnP / SQM 智能队列（全中文）
 - EIP93 硬件加密引擎 + cryptodev、AN7581 ARM64/NEON/BS 软件 AES、CPU 超频（devmem 路径）、airoha NPU 界面
 - 概览页 CPU 频率 / 温度 / 编译时间全部正常显示（autocore + 直读内核节点）
-- 固件版本显示 **Mos R16g**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
+- 固件版本显示 **Mos R16h**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
 - 中文界面（luci-i18n-zh-cn）、仅保留默认 MYOS-NEW UI 面板（R16e 删除 Argon 等其他主题）、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16b 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
 - HG5585F-CT 带 WiFi 构建依赖 `gcc-riscv64-unknown-elf` / `binutils-riscv64-unknown-elf`（编译 MT7916 NPU 固件补丁），工作流已自动安装并在 prepare 阶段预检
 - QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
@@ -49,6 +49,21 @@
   ```
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
+
+## R16h 变更（2026-12-21）
+
+- 语言和界面主题名称 `MYOS_NEW` 改为 **`Mos`**（`luci.themes.Mos`），并清理旧的 `luci.themes.MYOS_NEW`
+- 修复左侧栏天气卡上方日期/时间/星期/农历不显示：
+  - `weather.js` 之前使用旧的 `?v=20261220-r16f` 地址，浏览器继续用 R16f 的旧缓存；现改为 `?v=20261221-r16h`
+  - `style.css` 同步改版本号，确保侧栏时钟样式刷新
+- 修复本地网关卡 Apple 图标不显示：
+  - 不再依赖可能被浏览器缓存的 `home.js` 内联替换
+  - 通过已更新版本号的 `style.css` 给 `m-product` 卡片增加右上角 Apple 图标
+- 彻底移除 Bootstrap 主题文件：
+  - 三个 prepare 脚本 patch `luci-light` 的 Makefile，移除对 `luci-theme-bootstrap` 的依赖
+  - 三个 seed 明确 `# CONFIG_PACKAGE_luci-theme-bootstrap is not set`
+  - 构建后反向校验不得安装 Bootstrap/Argon/Aurora/Vantage
+  - 版本升到 **R16h**，正式版批次仍为 **B27**
 
 ## R16g 变更（2026-12-20）
 

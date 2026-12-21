@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# 固件版本标识注入（R16g）：把镜像内 /etc/openwrt_release、/etc/banner、
+# 固件版本标识注入（R16h）：把镜像内 /etc/openwrt_release、/etc/banner、
 # /usr/lib/os-release 的版本号从上游默认的 SNAPSHOT 改为本仓库的发版号：
 #   DISTRIB_ID / VERSION_DIST = Mos
-#   DISTRIB_RELEASE / VERSION_NUMBER = R<config/REVISION>（如 R16g）
-#   DISTRIB_DESCRIPTION = Mos R16g <构建日期>
-# 这样 LuCI 状态页、首页/侧栏/页脚、SSH banner、os-release 都显示 Mos R16g，
+#   DISTRIB_RELEASE / VERSION_NUMBER = R<config/REVISION>（如 R16h）
+#   DISTRIB_DESCRIPTION = Mos R16h <构建日期>
+# 这样 LuCI 状态页、首页/侧栏/页脚、SSH banner、os-release 都显示 Mos R16h，
 # 不再出现 SNAPSHOT。用法：patch-version.sh <源码树> [仓库根目录]
 set -euo pipefail
 
@@ -14,7 +14,7 @@ VMF="$SRC/include/version.mk"
 [ -f "$VMF" ] || { echo "::error::缺少 $VMF"; exit 1; }
 
 REV="$(tr -d '[:space:]' < "$REPO/config/REVISION" 2>/dev/null || true)"
-[ -n "$REV" ] || REV=16g
+[ -n "$REV" ] || REV=16h
 REV_TAG="R${REV}"
 BUILD_DATE="${FW_BUILD_DATE:-$(TZ=Asia/Shanghai date +%Y%m%d)}"
 

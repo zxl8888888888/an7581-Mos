@@ -56,8 +56,8 @@ class ModelConfigTest(unittest.TestCase):
         )
         self.assertNotIn(forbidden, self.build)
 
-    def test_revision_is_r16g(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16g")
+    def test_revision_is_r16h(self):
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16h")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -65,7 +65,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R16g-", out)
+        self.assertIn("-R16h-", out)
 
     def test_r16_firmware_version_replaces_snapshot(self):
         # patch-version.sh 必须把上游 version.mk 的 SNAPSHOT/PonWrt 默认值
@@ -87,7 +87,7 @@ class ModelConfigTest(unittest.TestCase):
                 text=True,
             )
             patched = vmf.read_text()
-            self.assertIn("VERSION_NUMBER),R16g)", patched)
+            self.assertIn("VERSION_NUMBER),R16h)", patched)
             self.assertIn("VERSION_DIST),Mos)", patched)
             self.assertNotIn(",SNAPSHOT)", patched)
             self.assertNotIn(",PonWrt)", patched)
@@ -255,11 +255,18 @@ class ModelConfigTest(unittest.TestCase):
             self.assertIn('cp -a "$REPO/package/luci-theme-myos-new" "$SRC/package/"', (REPO / script).read_text(), script)
         prune = (REPO / "package/luci-theme-myos-new/root/etc/uci-defaults/98-prune-themes").read_text()
         self.assertIn("luci.themes", prune)
-        self.assertIn("MYOS_NEW", prune)
+        self.assertIn("Mos", prune)
         self.assertIn("uci -q delete", prune)
         old99 = (REPO / "package/luci-theme-myos-new/root/etc/uci-defaults/99-myos-new").read_text()
         self.assertIn("luci.themes", old99)
         self.assertIn("for t in", old99)
+        for seed in ("config/seed.config", "extra/seed-personal.config", "extra/seed-pon.config"):
+            text = (REPO / seed).read_text()
+            self.assertIn("# CONFIG_PACKAGE_luci-theme-bootstrap is not set", text, seed)
+            self.assertNotIn("CONFIG_PACKAGE_luci-theme-bootstrap=y", text, seed)
+        for script in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
+            self.assertIn("patch-luci-light-theme.py", (REPO / script).read_text(), script)
+        self.assertTrue((REPO / "scripts/patch-luci-light-theme.py").exists())
 
     def test_r16g_no_mf_build_support(self):
         for wf in (".github/workflows/build.yml", ".github/workflows/build-personal.yml", ".github/workflows/build-pon.yml"):
@@ -478,9 +485,9 @@ class ModelConfigTest(unittest.TestCase):
         brand = root / "root/www/luci-static/myos-new/brand.png"
         self.assertTrue(brand.exists())
         self.assertLess(brand.stat().st_size, 200_000)
-        home = (root / "root/www/luci-static/resources/view/myos-new/home.js").read_text()
-        self.assertIn("m-product-apple", home)
-        self.assertIn("L.media('brand.png')", home)
+        style = (root / "root/www/luci-static/myos-new/style.css").read_text()
+        self.assertIn(".m-product::after", style)
+        self.assertIn("brand.png", style)
 
     def test_r15_nav_cache_icon_and_phone_block_removed(self):
         root = REPO / "package/luci-theme-myos-new"

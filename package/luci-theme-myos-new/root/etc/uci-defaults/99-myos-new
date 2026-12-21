@@ -1,8 +1,8 @@
 #!/bin/sh
 for t in $(uci -q show luci.themes 2>/dev/null | sed -n 's/^luci\.themes\.\([^.=]*\)=.*/\1/p'); do
-	[ "$t" = "MYOS_NEW" ] || uci -q delete "luci.themes.$t"
+	[ "$t" = "Mos" ] || uci -q delete "luci.themes.$t"
 done
-uci set luci.themes.MYOS_NEW='/luci-static/myos-new'
+uci set luci.themes.Mos='/luci-static/myos-new'
 uci set luci.main.mediaurlbase='/luci-static/myos-new'
 uci set luci.main.resourcebase='/luci-static/resources'
 uci -q delete luci.themes.MYOS
