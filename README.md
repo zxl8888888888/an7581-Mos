@@ -50,6 +50,13 @@
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
 
+## R16j 变更（2026-12-22）
+
+- 合并 AN7581 FXS 语音移植（en75xx-voip：PCM + ZSI + Le9642 + HG5585F voice DTS；Asterisk/PJSIP + asterisk-chan-en75xx）到 R16i 四机型全矩阵（HG5382A / HG5585F-CT / XG-040G-MD / XG-140G-MD）
+  - 目前 Le9642 的 ZSI bring-up 仍停在 `unexpected chip id 00 00`，`/dev/en75xx-fxs0` 还没出现，电话功能暂不可用（驱动会自检失败，不影响其它功能）
+- 出厂默认 LAN IP 固定为 **192.168.1.1**（正式版/个人版/光猫版一致）
+- root 登录密码固定为 **admin**（正式版/个人版/光猫版一致）
+
 ## R16i 变更（2026-12-21）
 
 - 本地网关卡片的 `▤` 占位图标改为主题 Apple 图标（`brand.png`），不再只显示右上角附加图标

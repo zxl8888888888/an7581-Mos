@@ -38,15 +38,15 @@ bash "$REPO/scripts/patch-version.sh" "$SRC" "$REPO"
 
 # 出厂默认 LAN IP 写进配置生成器（不使用 uci-defaults）：
 #   config_generate 生成固件自带的 /etc/config/network 默认值，新装/重置后
-#   LAN 直接就是 192.168.2.1；保留配置升级时 sysupgrade 回写用户的
+#   LAN 直接就是 192.168.1.1；保留配置升级时 sysupgrade 回写用户的
 #   /etc/config/network，config_generate 不参与生成——用户已改的 LAN IP
 #   （如 192.168.88.1）不会被覆盖回默认（修复「升级后网关被重置」）。
 CG="$SRC/package/base-files/files/bin/config_generate"
 [ -f "$CG" ] || { echo "::error::config_generate 不存在"; exit 1; }
-sed -i 's|ipaddr:-"192.168.1.1"|ipaddr:-"192.168.2.1"|' "$CG"
-grep -q 'ipaddr:-"192.168.2.1"' "$CG" || {
+sed -i 's|ipaddr:-"192.168.1.1"|ipaddr:-"192.168.1.1"|' "$CG"
+grep -q 'ipaddr:-"192.168.1.1"' "$CG" || {
   echo "::error::config_generate 默认 LAN IP patch 失败"; exit 1; }
-echo "config_generate 出厂 LAN IP → 192.168.2.1"
+echo "config_generate 出厂 LAN IP → 192.168.1.1"
 
 # 编译缓存：dl 与 ccache 放到源码树之外，由 Actions cache 跨构建复用
 mkdir -p "$REPO/cache/dl" "$REPO/cache/ccache"
@@ -569,9 +569,9 @@ fi
 exit 0
 TS
 
-# 3.2 登录密码 root
-ROOT_HASH="$(openssl passwd -1 -salt airoha root 2>/dev/null || true)"
-[ -n "$ROOT_HASH" ] || ROOT_HASH='$1$airoha$lzq0xSV6pJiFfzc/JwIoc0'
+# 3.2 登录密码 admin
+ROOT_HASH="$(openssl passwd -1 -salt airoha admin 2>/dev/null || true)"
+[ -n "$ROOT_HASH" ] || ROOT_HASH='$1$airoha$.4R7uCO9W8LrNoeZIA4mP/'
 cat > "$OVL/etc/shadow" <<SHADOW
 root:${ROOT_HASH}:0:0:99999:7:::
 daemon:*:0:0:99999:7:::
@@ -597,7 +597,7 @@ grep -q "/bin/busybox" "$OVL/usr/share/rpcd/acl.d/pon-status.json" || {
 # dnsmasq 缓存：上游 dhcp.conf 默认 cachesize 8000（优于旧配方 2000），无需覆盖
 
 # 3.x FileBrowser 网页文件管理：开机启用，根目录指向 USB 挂载点 /mnt/
-# 访问 http://192.168.2.1:8989，首次账号 admin/admin（登录后请改密）
+# 访问 http://192.168.1.1:8989，首次账号 admin/admin（登录后请改密）
 cat > "$OVL/etc/uci-defaults/99-filebrowser" <<'FILEBROWSER'
 #!/bin/sh
 uci -q set filebrowser.config.enabled='1'
@@ -641,7 +641,7 @@ uci -q commit ksmbd
 exit 0
 KSMBDSHARE
 
-# 3.3 登录 IP 192.168.2.1 —— 已移入 config_generate（clone 段 patch）：
+# 3.3 登录 IP 192.168.1.1 —— 已移入 config_generate（clone 段 patch）：
 #     出厂默认直接生成在固件 /etc/config/network 里，不再用 uci-defaults；
 #     保留配置升级时用户改过的 LAN IP（如 192.168.88.1）不会被覆盖回默认。
 

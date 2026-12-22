@@ -14,7 +14,7 @@ VMF="$SRC/include/version.mk"
 [ -f "$VMF" ] || { echo "::error::缺少 $VMF"; exit 1; }
 
 REV="$(tr -d '[:space:]' < "$REPO/config/REVISION" 2>/dev/null || true)"
-[ -n "$REV" ] || REV=16i
+[ -n "$REV" ] || REV=16j
 REV_TAG="R${REV}"
 BUILD_DATE="${FW_BUILD_DATE:-$(TZ=Asia/Shanghai date +%Y%m%d)}"
 

@@ -38,13 +38,13 @@ bash "$REPO/scripts/patch-version.sh" "$SRC" "$REPO"
 
 # 出厂默认 LAN IP / 主机名 / 时区 / NTP 写入配置生成器（不使用 uci-defaults）：
 #   config_generate 生成固件自带的 /etc/config/network 与 system 默认值，
-#   新装/重置后 LAN 直接 192.168.2.1、时区 Asia/Shanghai、国内 NTP；
+#   新装/重置后 LAN 直接 192.168.1.1、时区 Asia/Shanghai、国内 NTP；
 #   保留配置升级时 config_generate 不参与，用户改过的 LAN IP / 时区不会被
 #   首启脚本覆盖回默认（修复光猫版此前 99-lan-ip / 99-timezone 每轮升级重置）。
 CG="$SRC/package/base-files/files/bin/config_generate"
 [ -f "$CG" ] || { echo "::error::config_generate 不存在"; exit 1; }
-sed -i "s|ipaddr:-\"192.168.1.1\"|ipaddr:-\"192.168.2.1\"|" "$CG"
-grep -q 'ipaddr:-"192.168.2.1"' "$CG" || {
+sed -i "s|ipaddr:-\"192.168.1.1\"|ipaddr:-\"192.168.1.1\"|" "$CG"
+grep -q 'ipaddr:-"192.168.1.1"' "$CG" || {
   echo "::error::config_generate 默认 LAN IP patch 失败"; exit 1; }
 sed -i \
   -e "s|set system.@system\[-1\].hostname='ponwrt'|set system.@system[-1].hostname='$MODEL'|" \
@@ -58,7 +58,7 @@ sed -i \
 grep -q "hostname='$MODEL'" "$CG" && grep -q "timezone='CST-8'" "$CG" && \
 grep -q "zonename='Asia/Shanghai'" "$CG" && grep -q "ntp.aliyun.com" "$CG" || {
   echo "::error::config_generate system 默认值 patch 失败"; exit 1; }
-echo "config_generate 出厂默认值已写入（LAN 192.168.2.1 / hostname $MODEL / Asia/Shanghai / 国内 NTP）"
+echo "config_generate 出厂默认值已写入（LAN 192.168.1.1 / hostname $MODEL / Asia/Shanghai / 国内 NTP）"
 
 # 编译缓存：dl 与 ccache 放到源码树之外，由 Actions cache 跨构建复用
 mkdir -p "$REPO/cache/dl" "$REPO/cache/ccache"
@@ -335,9 +335,9 @@ INJECTED="$(grep -o "FW_BUILD_TIME = '[^']*'" "$OVL/www/luci-static/resources/vi
 echo "BUILD_TIME 注入结果: $INJECTED"
 echo "$INJECTED" | grep -q "FW_BUILD_TIME = '20" || { echo "::error::固件编译时间注入失败"; exit 1; }
 
-# 3.2 登录密码 root
-ROOT_HASH="$(openssl passwd -1 -salt airoha root 2>/dev/null || true)"
-[ -n "$ROOT_HASH" ] || ROOT_HASH='$1$airoha$lzq0xSV6pJiFfzc/JwIoc0'
+# 3.2 登录密码 admin
+ROOT_HASH="$(openssl passwd -1 -salt airoha admin 2>/dev/null || true)"
+[ -n "$ROOT_HASH" ] || ROOT_HASH='$1$airoha$.4R7uCO9W8LrNoeZIA4mP/'
 cat > "$OVL/etc/shadow" <<SHADOW
 root:${ROOT_HASH}:0:0:99999:7:::
 daemon:*:0:0:99999:7:::
@@ -354,8 +354,8 @@ SHADOW
 #      dnsmasq 缓存保持上游默认 8000（已移除旧的 2000 覆盖脚本）。
 bash "$REPO/scripts/install-tuning.sh" "$OVL" "$REPO" "$MODEL"
 
-# 3.3 登录 IP 192.168.2.1 —— 已移入 config_generate 出厂默认（clone 段 patch）：
-#     新装/重置后默认 192.168.2.1，保留配置升级不覆盖用户改过的 LAN IP。
+# 3.3 登录 IP 192.168.1.1 —— 已移入 config_generate 出厂默认（clone 段 patch）：
+#     新装/重置后默认 192.168.1.1，保留配置升级不覆盖用户改过的 LAN IP。
 
 # 2.5G 口并入 LAN 桥：md/mf 的 2.5G RJ45 是独立 GMAC（gdm4），netdev 名 lan1
 # （EN8811H 2500base-x）。上游兜底配置只桥 eth0，lan1 不在任何接口 → 不通。

@@ -57,7 +57,7 @@ class ModelConfigTest(unittest.TestCase):
         self.assertNotIn(forbidden, self.build)
 
     def test_revision_is_r16i(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16i")
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16j")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -65,7 +65,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R16i-", out)
+        self.assertIn("-R16j-", out)
 
     def test_r16_firmware_version_replaces_snapshot(self):
         # patch-version.sh 必须把上游 version.mk 的 SNAPSHOT/PonWrt 默认值
@@ -87,7 +87,7 @@ class ModelConfigTest(unittest.TestCase):
                 text=True,
             )
             patched = vmf.read_text()
-            self.assertIn("VERSION_NUMBER),R16i)", patched)
+            self.assertIn("VERSION_NUMBER),R16j)", patched)
             self.assertIn("VERSION_DIST),Mos)", patched)
             self.assertNotIn(",SNAPSHOT)", patched)
             self.assertNotIn(",PonWrt)", patched)
@@ -445,7 +445,7 @@ class ModelConfigTest(unittest.TestCase):
         pon = (REPO / "extra/prepare-pon.sh").read_text()
         # 光猫版改为 config_generate 出厂默认 + 静态 LuCI 配置，不再用首启脚本重置用户配置
         self.assertIn("CG=\"$SRC/package/base-files/files/bin/config_generate\"", pon)
-        self.assertIn("ipaddr:-\"192.168.2.1\"", pon)
+        self.assertIn("ipaddr:-\"192.168.1.1\"", pon)
         self.assertIn("set system.@system[-1].timezone='CST-8'", pon)
         self.assertIn("ntp.aliyun.com", pon)
         self.assertIn("option lang 'zh_cn'", pon)

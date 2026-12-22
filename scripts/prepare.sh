@@ -53,15 +53,15 @@ bash "$REPO/scripts/patch-version.sh" "$SRC" "$REPO"
 
 # 出厂默认 LAN IP 写进配置生成器（不使用 uci-defaults）：
 #   config_generate 生成固件自带的 /etc/config/network 默认值，新装/重置后
-#   LAN 直接就是 192.168.2.1；保留配置升级时 sysupgrade 回写用户的
+#   LAN 直接就是 192.168.1.1；保留配置升级时 sysupgrade 回写用户的
 #   /etc/config/network，config_generate 不参与生成——用户已改的 LAN IP
 #   不会被覆盖回默认（修复「升级后网关被重置」）。
 CG="$SRC/package/base-files/files/bin/config_generate"
 [ -f "$CG" ] || { echo "::error::config_generate 不存在"; exit 1; }
-sed -i 's|ipaddr:-"192.168.1.1"|ipaddr:-"192.168.2.1"|' "$CG"
-grep -q 'ipaddr:-"192.168.2.1"' "$CG" || {
-  echo "::error::config_generate 默认 LAN IP patch 失败"; exit 1; }
-echo "config_generate 出厂 LAN IP → 192.168.2.1"
+# R16j: 出厂默认 LAN IP 固定 192.168.1.1
+grep -q 'ipaddr:-"192.168.1.1"' "$CG" || {
+  echo "::error::config_generate 默认 LAN IP 不是 192.168.1.1"; exit 1; }
+echo "config_generate 出厂 LAN IP → 192.168.1.1"
 
 # 编译缓存：dl（源码包）与 ccache（目标文件）放在源码树之外，
 # 由 GitHub Actions cache 在构建之间复用。软链给 make 用。
@@ -170,11 +170,22 @@ if find "$SRC/package/feeds" -maxdepth 4 \
   echo "::error::feed 中仍有旧 OAF 包（appfilter/open-app-filter/luci-app-oaf）"; exit 1
 fi
 
-for p in OpenAppFilter oaf-feature luci-theme-myos-new luci-theme-7dollar; do
+for p in OpenAppFilter oaf-feature luci-theme-myos-new luci-theme-7dollar en75xx-voip asterisk-chan-en75xx; do
   [ -d "$REPO/package/$p" ] || { echo "::error::仓库缺少 package/$p"; exit 1; }
   rm -rf "$SRC/package/$p"
   cp -a "$REPO/package/$p" "$SRC/package/$p"
 done
+
+# --- AN7581 voice: en75xx-voip PCM/ZSI/Le9642 stack + HG5585F DTS ---
+if [ "$MODEL" = "hg5585f-ct" ]; then
+  DTSVOICE="$SRC/target/linux/airoha/dts/an7581-fiberhome-hg5585f-ct-common.dtsi"
+  [ -f "$DTSVOICE" ] || { echo "::error::缺少 HG5585F CT dtsi: $DTSVOICE"; exit 1; }
+  if ! grep -q 'pcm0: pcm@1fbd0000' "$DTSVOICE"; then
+    cat "$REPO/extra/voice/hg5585f-voice.dtsi" >> "$DTSVOICE"
+    echo "HG5585F voice DTS appended"
+  fi
+  grep -q 'compatible = "airoha,an7581-pcm"' "$DTSVOICE" || { echo "::error::voice DTS 注入失败"; exit 1; }
+fi
 
 grep -q '^PKG_VERSION:=7.0.3$' "$SRC/package/OpenAppFilter/open-app-filter/Makefile" || {
   echo "::error::本地 appfilter 不是 7.0.3"; exit 1; }
@@ -667,9 +678,9 @@ grep -q "/bin/busybox" "$OVL/usr/share/rpcd/acl.d/pon-status.json" || {
 
 # dnsmasq 缓存：上游 dhcp.conf 默认 cachesize 8000（优于旧配方 2000），无需覆盖
 
-# 3.1 登录密码 root（MD5-crypt，失败时用等价的固定 hash 兜底）
-ROOT_HASH="$(openssl passwd -1 -salt airoha root 2>/dev/null || true)"
-[ -n "$ROOT_HASH" ] || ROOT_HASH='$1$airoha$lzq0xSV6pJiFfzc/JwIoc0'
+# 3.1 登录密码 admin（MD5-crypt，失败时用等价的固定 hash 兜底）
+ROOT_HASH="$(openssl passwd -1 -salt airoha admin 2>/dev/null || true)"
+[ -n "$ROOT_HASH" ] || ROOT_HASH='$1$airoha$.4R7uCO9W8LrNoeZIA4mP/'
 cat > "$OVL/etc/shadow" <<SHADOW
 root:${ROOT_HASH}:0:0:99999:7:::
 daemon:*:0:0:99999:7:::
@@ -679,7 +690,7 @@ nobody:*:0:0:99999:7:::
 ntp:*:0:0:99999:7:::
 SHADOW
 
-# 3.2 登录 IP 192.168.2.1 —— 已移入 config_generate（clone 段 patch）：
+# 3.2 登录 IP 192.168.1.1 —— 已移入 config_generate（clone 段 patch）：
 #     出厂默认直接生成在固件 /etc/config/network 里，不再用 uci-defaults；
 #     保留配置升级时用户改过的 LAN IP 不会被覆盖回默认。
 
