@@ -336,7 +336,7 @@ return view.extend({
    node('div','m-overview-row m-layout-zone',['product','resources','ports','uplinks'].map(slot)),
    node('div','m-dashboard-grid',[
     node('div','m-main-column m-layout-zone',[slot('traffic'),slot('clients'),slot('network'),slot('usage')]),
-    node('div','m-side-column m-layout-zone',['quality','modems','wifi','topology','health','management'].map(slot)),
+    node('div','m-side-column m-layout-zone',['quality','wifi','topology','health','management'].map(slot)),
     node('div','m-layout-bottom m-layout-zone',['events','controls','version'].map(slot))
    ])
   ]);
@@ -486,7 +486,7 @@ return view.extend({
    this.setPingSettings(ping);
    this.updateQualityHistory(qualityHistory,reboot,d.ts);
   }
-  if(!light){this.renderModems(d);this.renderNetwork(d);this.renderWifi(d);this.renderClients(d);this.renderVersion(d);}
+  if(!light){this.renderNetwork(d);this.renderWifi(d);this.renderClients(d);this.renderVersion(d);}
   if(!light)this.refreshQModem(d);
   if(this.layout)this.layout.reconcile(d);
   if(!light)window.dispatchEvent(new Event('myos:layout'));
@@ -494,6 +494,7 @@ return view.extend({
 
  },
  renderModems:function(d){
+  if(!this.parts.modems)return;
   const modems=list(d.modems).map(m=>{
    const signal=this.liveSignals?.[m.id];
    return signal?{...m,...signal,carriers:signal.carriers??list(m.carriers).map(c=>c.index===0?{...c,...signal}:c)}:m;

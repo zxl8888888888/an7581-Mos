@@ -322,6 +322,14 @@ class ModelConfigTest(unittest.TestCase):
         for wf in (".github/workflows/build.yml", ".github/workflows/build-personal.yml", ".github/workflows/build-pon.yml"):
             self.assertIn("rustup target add aarch64-unknown-linux-musl", (REPO / wf).read_text(), wf)
 
+    def test_r17_remove_cellular_card(self):
+        layout = (REPO / "package/luci-theme-myos-new/root/www/luci-static/myos-new/layout.js").read_text()
+        home = (REPO / "package/luci-theme-myos-new/root/www/luci-static/resources/view/myos-new/home-mos.js").read_text()
+        self.assertNotIn("modems:'蜂窝网络'", layout)
+        self.assertNotIn("'modems'", layout)
+        self.assertNotIn("slot('modems')", home)
+        self.assertNotIn("['quality','modems'", home)
+
     def test_r17_remove_theme_sim(self):
         controller = (REPO / "package/luci-theme-myos-new/root/usr/lib/lua/luci/controller/myos_new.lua").read_text()
         home = (REPO / "package/luci-theme-myos-new/root/www/luci-static/resources/view/myos-new/home-mos.js").read_text()

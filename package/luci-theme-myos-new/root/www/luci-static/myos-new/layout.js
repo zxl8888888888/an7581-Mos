@@ -2,17 +2,17 @@
  * The default layout redistributes cards when column heights change. */
 (()=>{
  'use strict';
- const labels={product:'本机设备',resources:'系统资源',traffic:'实时流量',quality:'WAN 链路质量',usage:'流量统计',modems:'蜂窝网络',clients:'终端与连接',network:'网络接口',ports:'端口管理',uplinks:'当前出口',wifi:'无线网络',topology:'逻辑连接概览',health:'状态巡检',management:'网络管理',events:'连接事件',controls:'布局与性能',version:'设备信息'};
- const previousDefaults={overview:['product','resources'],main:['traffic','ports','clients','network','usage'],side:['modems','wifi','topology','health','management'],bottom:['events','controls','version']};
+ const labels={product:'本机设备',resources:'系统资源',traffic:'实时流量',quality:'WAN 链路质量',usage:'流量统计',clients:'终端与连接',network:'网络接口',ports:'端口管理',uplinks:'当前出口',wifi:'无线网络',topology:'逻辑连接概览',health:'状态巡检',management:'网络管理',events:'连接事件',controls:'布局与性能',version:'设备信息'};
+ const previousDefaults={overview:['product','resources'],main:['traffic','ports','clients','network','usage'],side:['wifi','topology','health','management'],bottom:['events','controls','version']};
  const overviewDefaults={...previousDefaults,overview:['product','resources','ports','uplinks'],main:['traffic','clients','network','usage']};
  const defaults={...overviewDefaults,side:['quality',...overviewDefaults.side]};
  const phoneDefaults={
   overview:['product','resources'],
-  main:['traffic','quality','uplinks','ports','modems','clients','wifi','network','usage','topology','health','management'],
+  main:['traffic','quality','uplinks','ports','clients','wifi','network','usage','topology','health','management'],
   side:[],bottom:defaults.bottom
  };
- const legacyDefaults={overview:['product','resources'],main:['traffic','ports','clients','network'],side:['modems','wifi','topology','health','management','events','controls'],bottom:['version']};
- const legacyN5000={overview:['product','resources'],main:['traffic','ports','clients','network','events'],side:['modems','wifi','topology','health','management'],bottom:['controls','version']};
+ const legacyDefaults={overview:['product','resources'],main:['traffic','ports','clients','network'],side:['wifi','topology','health','management','events','controls'],bottom:['version']};
+ const legacyN5000={overview:['product','resources'],main:['traffic','ports','clients','network','events'],side:['wifi','topology','health','management'],bottom:['controls','version']};
  const flexibleCards=new Set(['network','wifi','topology','health','management','usage']);
  const defaultZones=()=>JSON.parse(JSON.stringify(defaults));
  window.MYOSLayout=app=>{
