@@ -73,6 +73,13 @@ src-git passwall https://github.com/Openwrt-Passwall/openwrt-passwall.git
 FEEDS
 cat feeds.conf
 ./scripts/feeds update -a
+# R17: upstream packages feed removed lang/rust (moved to OpenWrt build system);
+# keep the last packaged rust/host for airoha-ponctl/pon-daemons until adapted.
+if [ -d "$REPO/config/feeds/packages/lang/rust" ]; then
+  rm -rf "$SRC/feeds/packages/lang/rust"
+  mkdir -p "$SRC/feeds/packages/lang"
+  cp -a "$REPO/config/feeds/packages/lang/rust" "$SRC/feeds/packages/lang/rust"
+fi
 ./scripts/feeds install -a
 # OpenClash LuCI 加载优化：避免每个页面请求都启动 grep/sed
 OCLUA="$SRC/feeds/luci/applications/luci-app-openclash/luasrc/openclash.lua"

@@ -313,6 +313,13 @@ class ModelConfigTest(unittest.TestCase):
         self.assertIn('cat "$REPO/config/seed-voice.config"', self.prepare)
         self.assertIn("${MODEL}: 已排除 voice-an7581 包", self.prepare)
 
+    def test_r17_restore_rust_feed_package(self):
+        rust = REPO / "config/feeds/packages/lang/rust/rust-package.mk"
+        self.assertTrue(rust.exists())
+        for script in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
+            text = (REPO / script).read_text()
+            self.assertIn("config/feeds/packages/lang/rust", text, script)
+
     def test_r17_remove_theme_sim(self):
         controller = (REPO / "package/luci-theme-myos-new/root/usr/lib/lua/luci/controller/myos_new.lua").read_text()
         home = (REPO / "package/luci-theme-myos-new/root/www/luci-static/resources/view/myos-new/home-mos.js").read_text()
