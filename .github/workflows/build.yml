@@ -196,4 +196,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "HG5382A / HG5585F-CT / MD / XG-140G-MD 定制版 $(date +%Y%m%d-%H%M)" \
-            --notes "R17（2026-12-25）：voice-an7581 仅编入 HG5585F-CT / XG-140G-MD，其他机型移除 voice 包；MYOS 主题删除 SIM 卡功能、SIM 名称云查及 nradio 依赖；R17，正式版批次 B27。" || true
+            --notes "R17a（2026-12-25）：加入 AN7581 NPU 二层桥接硬件加速（OpenWrt PR #24038 firewall4 桥接 flowtable、kmod-nft-bridge、桥成员生命周期 hotplug）；含 R17 全部修复；R17a，正式版批次 B27。" || true

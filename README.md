@@ -27,7 +27,7 @@
 - 常用插件：SmartDNS / UPnP / SQM 智能队列（全中文）
 - EIP93 硬件加密引擎 + cryptodev、AN7581 ARM64/NEON/BS 软件 AES、CPU 超频（devmem 路径）、airoha NPU 界面
 - 概览页 CPU 频率 / 温度 / 编译时间全部正常显示（autocore + 直读内核节点）
-- 固件版本显示 **Mos R17**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
+- 固件版本显示 **Mos R17a**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
 - 中文界面（luci-i18n-zh-cn）、默认 MYOS-NEW（Mos）面板，另含可选 7Dollar 主题（Argon/Bootstrap 已移除）、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16b 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
 - HG5585F-CT 带 WiFi 构建依赖 `gcc-riscv64-unknown-elf` / `binutils-riscv64-unknown-elf`（编译 MT7916 NPU 固件补丁），工作流已自动安装并在 prepare 阶段预检
 - QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
@@ -49,6 +49,17 @@
   ```
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
+
+## R17a 变更（2026-12-25）
+
+- 加入 **AN7581 NPU 二层桥接硬件加速**：
+  - 采用 OpenWrt PR #24038 的 firewall4 bridge flowtable 方案，补入 firewall4 `001` / `002` 补丁；
+  - 覆盖 qwe 旧版 firewall4 bridge 补丁，使用新版桥成员/VLAN 解析、硬件能力探测、停止清理和优雅 hotplug 生命周期；
+  - Airoha AN7581 的 `DEFAULT_PACKAGES` 增加 `kmod-nft-bridge`；
+  - 删除旧版仅处理 WiFi 事件的 `50-fw4-bridge-reload`，由 firewall4 通用桥 hotplug 接管；
+  - 保留 qwe 已有 AN7581 PPE/L2B、L2 桥接端口和 nft bridge flowtable 内核补丁；
+  - 继续默认开启 firewall4 `flow_offloading` / `flow_offloading_hw` 和 PPE `bind_rate=2`。
+- 版本升到 **R17a**，正式版批次仍为 **B27**。个人版 / 光猫版沿用同一套 NPU 桥接硬件加速。
 
 ## R17 变更（2026-12-25）
 

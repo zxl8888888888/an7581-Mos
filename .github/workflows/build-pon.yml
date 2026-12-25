@@ -177,4 +177,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "个人版光猫固件 $(date +%Y%m%d-%H%M)" \
-            --notes "R17（2026-12-25）：个人光猫专版仅 XG-040G-MD；不含 voice-an7581；MYOS 主题删除 SIM 卡功能及 SIM 云查依赖；R17，批次 M27。" || true
+            --notes "R17a（2026-12-25）：个人光猫专版仅 XG-040G-MD；加入 AN7581 NPU 二层桥接硬件加速（OpenWrt PR #24038）；R17a，批次 M27。" || true

@@ -83,6 +83,13 @@ fi
 endg
 
 # ---------------------------------------------------------------
+# 1.4) AN7581 NPU 二层桥接硬件加速：OpenWrt PR #24038 配套 firewall4 补丁
+# ---------------------------------------------------------------
+group "AN7581 NPU 二层桥接硬件加速（PR #24038）"
+bash "$REPO/scripts/patch-npu-bridge.sh" "$SRC" "$REPO"
+endg
+
+# ---------------------------------------------------------------
 # 1.5) AES：MF（AN7583）使用 ARMv8 Crypto Extensions 硬件加速；
 #      HG5382A / MD（AN7581，Cortex-A53 无 ARMv8 AES CE）使用软件 AES：
 #      通用 AES + arm64 AES + NEON/bit-sliced（BS）实现。

@@ -33,6 +33,11 @@ group "克隆 pbs05/ponwrt (master)"
 git clone --depth 1 https://github.com/pbs05/ponwrt.git "$SRC"
 cd "$SRC"
 
+# R17a: AN7581 NPU 二层桥接硬件加速（OpenWrt PR #24038）
+group "AN7581 NPU 二层桥接硬件加速（PR #24038）"
+bash "$REPO/scripts/patch-npu-bridge.sh" "$SRC" "$REPO"
+endg
+
 # R16 版本标识：镜像版本从 SNAPSHOT 改为 Mos R<REVISION>
 bash "$REPO/scripts/patch-version.sh" "$SRC" "$REPO"
 
