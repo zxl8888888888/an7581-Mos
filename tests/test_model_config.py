@@ -57,7 +57,7 @@ class ModelConfigTest(unittest.TestCase):
         self.assertNotIn(forbidden, self.build)
 
     def test_revision_is_r16i(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "16j")
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "17")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -65,7 +65,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R16j-", out)
+        self.assertIn("-R17-", out)
 
     def test_r16_firmware_version_replaces_snapshot(self):
         # patch-version.sh 必须把上游 version.mk 的 SNAPSHOT/PonWrt 默认值
@@ -87,7 +87,7 @@ class ModelConfigTest(unittest.TestCase):
                 text=True,
             )
             patched = vmf.read_text()
-            self.assertIn("VERSION_NUMBER),R16j)", patched)
+            self.assertIn("VERSION_NUMBER),R17)", patched)
             self.assertIn("VERSION_DIST),Mos)", patched)
             self.assertNotIn(",SNAPSHOT)", patched)
             self.assertNotIn(",PonWrt)", patched)
@@ -297,6 +297,30 @@ class ModelConfigTest(unittest.TestCase):
             )
             self.assertTrue((ovl / "etc/init.d/cpu-thermal-tuning").exists())
             self.assertTrue((ovl / "etc/rc.d/S90cpu-thermal-tuning").is_symlink())
+
+    def test_r17_voice_only_two_models(self):
+        seed = (REPO / "config/seed.config").read_text()
+        self.assertNotIn("en75xx", seed)
+        self.assertNotIn("asterisk", seed)
+        voice = (REPO / "config/seed-voice.config").read_text()
+        for p in ("kmod-en75xx-lec", "kmod-en75xx-pcm", "kmod-en75xx-slic-serial",
+                  "kmod-en75xx-slic-le9642", "asterisk", "asterisk-pjsip",
+                  "asterisk-bridge-simple", "asterisk-chan-en75xx"):
+            self.assertIn("CONFIG_PACKAGE_" + p + "=y", voice, p)
+        # voice 的主源码包复制与 .config 注入都必须是机型条件
+        self.assertIn("case \"$MODEL\" in", self.prepare)
+        self.assertIn("hg5585f-ct|xg-140g-md)", self.prepare)
+        self.assertIn('cat "$REPO/config/seed-voice.config"', self.prepare)
+        self.assertIn("${MODEL}: 已排除 voice-an7581 包", self.prepare)
+
+    def test_r17_remove_theme_sim(self):
+        controller = (REPO / "package/luci-theme-myos-new/root/usr/lib/lua/luci/controller/myos_new.lua").read_text()
+        home = (REPO / "package/luci-theme-myos-new/root/www/luci-static/resources/view/myos-new/home-mos.js").read_text()
+        for token in ("sim_names", "sim_name_cache", "nradio_crypto", "queryTypeByIccid"):
+            self.assertNotIn(token, controller)
+        for token in ("refreshSimNames", "simNames", "SIM 名称", "当前 SIM", "已选卡槽"):
+            self.assertNotIn(token, home)
+        self.assertNotIn("simno", controller)
 
     def test_r16d_batches(self):
         formal = (REPO / ".github/workflows/build.yml").read_text()

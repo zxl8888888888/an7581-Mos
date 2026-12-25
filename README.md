@@ -27,7 +27,7 @@
 - 常用插件：SmartDNS / UPnP / SQM 智能队列（全中文）
 - EIP93 硬件加密引擎 + cryptodev、AN7581 ARM64/NEON/BS 软件 AES、CPU 超频（devmem 路径）、airoha NPU 界面
 - 概览页 CPU 频率 / 温度 / 编译时间全部正常显示（autocore + 直读内核节点）
-- 固件版本显示 **Mos R16i**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
+- 固件版本显示 **Mos R17**（`openwrt_release` / `banner` / `os-release` 统一注入，不再显示 SNAPSHOT）
 - 中文界面（luci-i18n-zh-cn）、默认 MYOS-NEW（Mos）面板，另含可选 7Dollar 主题（Argon/Bootstrap 已移除）、kmod-tcp-bbr + kmod-sched（BBR + fq pacing）、R16b 统一调优（4 档 CPU 温控守护 + RPS/RFS/XPS + fq/BBR + NAPI/conntrack/TCP）
 - HG5585F-CT 带 WiFi 构建依赖 `gcc-riscv64-unknown-elf` / `binutils-riscv64-unknown-elf`（编译 MT7916 NPU 固件补丁），工作流已自动安装并在 prepare 阶段预检
 - QModem 全功能 v3.2.0（短信转发 / TTL 修整 / QFirehose）、USB 4G/5G 驱动栈（QMI/PPP/MT7xx）、FileBrowser、SMB 开箱即用、CPU 频率调节界面
@@ -49,6 +49,19 @@
   ```
 - 通用升级：LuCI「系统 → 备份/升级」上传对应 `.itb`，保留配置升级
 - 刷机有变砖风险，请自备 TTL 恢复手段
+
+## R17 变更（2026-12-25）
+
+- `voice-an7581` 仅保留给 **HG5585F-CT** 和 **XG-140G-MD**：
+  - 从正式版主 seed 移除 voice 包，新增 `config/seed-voice.config` 只在上述两个机型注入
+  - 仅这两个机型复制 `en75xx-voip` / `asterisk-chan-en75xx` 源码包
+  - 其他机型在 defconfig 后反向校验，不得选中任何 voice 包
+- 从 MYOS 主题删除 SIM 卡功能及依赖：
+  - 删除 `sim_names` 云端查询路由、`nradio_crypto` 调用及 SIM 名称缓存
+  - 删除 QModem SIM 信息读取、`c2000max-sim-select` 状态读取
+  - 删除首页 SIM 卡槽/当前 SIM/SIM 名称/识卡状态及 SIM 名称刷新按钮
+  - 保留蜂窝信号、运营商、频段、APN、数据接口等非 SIM 能力
+- 版本升到 **R17**，正式版批次仍为 **B27**
 
 ## R16j 变更（2026-12-22）
 

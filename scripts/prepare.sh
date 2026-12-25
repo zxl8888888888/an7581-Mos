@@ -170,12 +170,23 @@ if find "$SRC/package/feeds" -maxdepth 4 \
   echo "::error::feed 中仍有旧 OAF 包（appfilter/open-app-filter/luci-app-oaf）"; exit 1
 fi
 
-for p in OpenAppFilter oaf-feature luci-theme-myos-new luci-theme-7dollar en75xx-voip asterisk-chan-en75xx; do
+for p in OpenAppFilter oaf-feature luci-theme-myos-new luci-theme-7dollar; do
   [ -d "$REPO/package/$p" ] || { echo "::error::仓库缺少 package/$p"; exit 1; }
   rm -rf "$SRC/package/$p"
   cp -a "$REPO/package/$p" "$SRC/package/$p"
 done
 
+# --- R17: voice-an7581 is intentionally model-scoped ---
+# Only HG5585F-CT (AN7581 FXS) and XG-140G-MD may compile/include the voice stack.
+case "$MODEL" in
+  hg5585f-ct|xg-140g-md)
+    for p in en75xx-voip asterisk-chan-en75xx; do
+      [ -d "$REPO/package/$p" ] || { echo "::error::仓库缺少 package/$p"; exit 1; }
+      rm -rf "$SRC/package/$p"
+      cp -a "$REPO/package/$p" "$SRC/package/$p"
+    done
+    ;;
+esac
 # --- AN7581 voice: en75xx-voip PCM/ZSI/Le9642 stack + HG5585F DTS ---
 if [ "$MODEL" = "hg5585f-ct" ]; then
   DTSVOICE="$SRC/target/linux/airoha/dts/an7581-fiberhome-hg5585f-ct-common.dtsi"
@@ -853,6 +864,9 @@ grep -q 'bool "Use ccache"$' config/Config-devel.in || {
   echo "CONFIG_TARGET_SUBTARGET=\"${SUBTARGET}\""
   echo "CONFIG_TARGET_ROOTFS_SQUASHFS=y"
   cat "$SEED"
+  case "$MODEL" in
+    hg5585f-ct|xg-140g-md) cat "$REPO/config/seed-voice.config" ;;
+  esac
   echo "CONFIG_TARGET_airoha_${SUBTARGET}_DEVICE_${PROFILE}=y"
 } > .config
 
@@ -875,6 +889,25 @@ CONFIG_PACKAGE_qfirehose=y
 QFIREHOSE
 fi
 make defconfig
+
+# R17: voice packages must be present only for the two selected models
+VOICE_PKGS="kmod-en75xx-lec kmod-en75xx-pcm kmod-en75xx-slic-serial kmod-en75xx-slic-le9642 asterisk asterisk-pjsip asterisk-bridge-simple asterisk-chan-en75xx"
+case "$MODEL" in
+  hg5585f-ct|xg-140g-md)
+    for p in $VOICE_PKGS; do
+      grep -q "^CONFIG_PACKAGE_${p}=y$" .config || { echo "::error::${MODEL} 缺少 voice 包 ${p}"; exit 1; }
+    done
+    echo "${MODEL}: voice 包已选中"
+    ;;
+  *)
+    for p in $VOICE_PKGS; do
+      if grep -q "^CONFIG_PACKAGE_${p}=y$" .config; then
+        echo "::error::${MODEL} 不应包含 voice 包 ${p}"; exit 1
+      fi
+    done
+    echo "${MODEL}: 已排除 voice-an7581 包"
+    ;;
+esac
 
 # WiFi 机型（HG5585F-CT/CU、H3C HM2004-DU）预检：
 #   - 确认 MT7916 WiFi / NPU 固件 / wpad 包未被 defconfig 静默丢弃
