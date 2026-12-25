@@ -56,6 +56,7 @@
   - 从正式版主 seed 移除 voice 包，新增 `config/seed-voice.config` 只在上述两个机型注入
   - 仅这两个机型复制 `en75xx-voip` / `asterisk-chan-en75xx` 源码包
   - 其他机型在 defconfig 后反向校验，不得选中任何 voice 包
+  - 上游 packages feed 已移除旧 `lang/rust`，保留 `config/feeds/packages/lang/rust` 最后一版并让三个 prepare 脚本在 feeds update 后恢复；工作流安装 `rustup target aarch64-unknown-linux-musl` 以适配新 Rust 工具链
 - 从 MYOS 主题删除 SIM 卡功能及依赖：
   - 删除 `sim_names` 云端查询路由、`nradio_crypto` 调用及 SIM 名称缓存
   - 删除 QModem SIM 信息读取、`c2000max-sim-select` 状态读取

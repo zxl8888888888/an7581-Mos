@@ -121,6 +121,9 @@ jobs:
           ccache -M 2G >/dev/null 2>&1 || true
           ccache -s 2>/dev/null | head -10 || true
 
+      - name: 安装 Rust 交叉编译目标
+        run: rustup target add aarch64-unknown-linux-musl
+
       - name: 准备源码 / feeds / 定制 / 配置
         run: bash scripts/prepare.sh "${{ matrix.model }}" "${{ matrix.profile }}" "${{ matrix.subtarget }}"
 

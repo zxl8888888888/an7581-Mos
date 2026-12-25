@@ -319,6 +319,8 @@ class ModelConfigTest(unittest.TestCase):
         for script in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
             text = (REPO / script).read_text()
             self.assertIn("config/feeds/packages/lang/rust", text, script)
+        for wf in (".github/workflows/build.yml", ".github/workflows/build-personal.yml", ".github/workflows/build-pon.yml"):
+            self.assertIn("rustup target add aarch64-unknown-linux-musl", (REPO / wf).read_text(), wf)
 
     def test_r17_remove_theme_sim(self):
         controller = (REPO / "package/luci-theme-myos-new/root/usr/lib/lua/luci/controller/myos_new.lua").read_text()
