@@ -84,7 +84,7 @@
     state.hidden=(Array.isArray(data.hidden)?data.hidden:[]).filter(n=>Object.hasOwn(parts,n)&&n!=='controls');
    }}catch(_){}
   }
-  const available=n=>!(n==='modems'&&model==='n5000'&&!app.previous?.modems?.length);
+  const available=()=>true;
   function reconcile(d){
    if(d?.profile&&d.profile!==model){model=d.profile;key='myos-liquid-layout-v4:'+model;load();apply();return;}
    let visibilityChanged=false;
