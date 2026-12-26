@@ -196,4 +196,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "HG5382A / HG5585F-CT / MD / XG-140G-MD 定制版 $(date +%Y%m%d-%H%M)" \
-            --notes "R17a（2026-12-25）：加入 AN7581 NPU 二层桥接硬件加速（OpenWrt PR #24038 firewall4 桥接 flowtable、kmod-nft-bridge、桥成员生命周期 hotplug）；含 R17 全部修复；R17a，正式版批次 B27。" || true
+            --notes "R17b（2026-12-26）：AN7581 NPU 固件升级为 ClankerNPU 735529c（开源重写；HG5585F-CT 用 MT7916，其他 AN7581 用 MT7992；CLANKER=0）；含 R17a L2 桥接与 R17 修复；R17b，正式版批次 B27。" || true

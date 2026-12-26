@@ -57,7 +57,7 @@ class ModelConfigTest(unittest.TestCase):
         self.assertNotIn(forbidden, self.build)
 
     def test_revision_is_r16i(self):
-        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "17a")
+        self.assertEqual((REPO / "config/REVISION").read_text().strip(), "17b")
 
     def test_r13a_firmware_name_preserves_suffix(self):
         import subprocess
@@ -65,7 +65,7 @@ class ModelConfigTest(unittest.TestCase):
             ["bash", "-c", "source scripts/name-firmware.sh; firmware_basename xg-140g-md config/REVISION"],
             cwd=REPO, text=True,
         ).strip()
-        self.assertIn("-R17a-", out)
+        self.assertIn("-R17b-", out)
 
     def test_r16_firmware_version_replaces_snapshot(self):
         # patch-version.sh 必须把上游 version.mk 的 SNAPSHOT/PonWrt 默认值
@@ -87,7 +87,7 @@ class ModelConfigTest(unittest.TestCase):
                 text=True,
             )
             patched = vmf.read_text()
-            self.assertIn("VERSION_NUMBER),R17a)", patched)
+            self.assertIn("VERSION_NUMBER),R17b)", patched)
             self.assertIn("VERSION_DIST),Mos)", patched)
             self.assertNotIn(",SNAPSHOT)", patched)
             self.assertNotIn(",PonWrt)", patched)
@@ -298,6 +298,27 @@ class ModelConfigTest(unittest.TestCase):
             self.assertTrue((ovl / "etc/init.d/cpu-thermal-tuning").exists())
             self.assertTrue((ovl / "etc/rc.d/S90cpu-thermal-tuning").is_symlink())
 
+    def test_r17b_clanker_npu_firmware(self):
+        base = (REPO / "package/airoha-en7581-clanker-npu-firmware/Makefile").read_text()
+        mt7916 = (REPO / "package/airoha-en7581-mt7916-clanker-npu-firmware/Makefile").read_text()
+        for text in (base, mt7916):
+            self.assertIn("ClankerConstruction/ClankerNPU.git", text)
+            self.assertIn("735529c10d5120e10f7e4a6ddf97fb384fce9903", text)
+            self.assertIn("CLANKER=0", text)
+            self.assertIn("riscv64-unknown-elf-", text)
+        self.assertIn("WIFI=MT7992", base)
+        self.assertIn("WIFI=MT7916", mt7916)
+        self.assertIn("en7581_npu_rv32.bin", base)
+        self.assertIn("en7581_MT7916_npu_rv32.bin", mt7916)
+        helper = (REPO / "scripts/patch-clanker-npu.sh").read_text()
+        self.assertIn("airoha-en7581-mt7916-clanker-npu-firmware", helper)
+        self.assertIn("airoha-en7581-clanker-npu-firmware", helper)
+        for script in ("scripts/prepare.sh", "extra/prepare-personal.sh", "extra/prepare-pon.sh"):
+            text = (REPO / script).read_text()
+            self.assertIn("scripts/patch-clanker-npu.sh", text, script)
+            self.assertNotIn("CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware=y", text, script)
+        self.assertIn("CONFIG_PACKAGE_airoha-en7581-mt7916-clanker-npu-firmware=y", (REPO / "scripts/prepare.sh").read_text())
+
     def test_r17a_npu_l2_bridge_offload(self):
         bridge = REPO / "extra/npu-bridge"
         self.assertTrue((bridge / "001-add-bridge-flowtable-support.patch").exists())
@@ -363,7 +384,7 @@ class ModelConfigTest(unittest.TestCase):
         self.assertIn('FW_BATCH: "M27"', pon)
 
     def test_r16b_wifi_npu_toolchain_installed_in_workflows(self):
-        # HG5585F-CT 带 WiFi 编译 airoha-en7581-mt7916-npu-firmware 时，tdma_retry.py
+        # HG5585F-CT 带 WiFi 编译 ClankerNPU MT7916 固件时
         # 需要 riscv64-unknown-elf-{gcc,nm,objcopy}；三个工作流都必须安装对应 Ubuntu 包
         for wf in (".github/workflows/build.yml",
                    ".github/workflows/build-personal.yml",
@@ -376,7 +397,7 @@ class ModelConfigTest(unittest.TestCase):
         # prepare.sh 在 defconfig 后对 WiFi 机型提前校验包与工具链（失败即停，不浪费 2 小时）
         for token in (
             "hg5585f-ct|hg5585f-cu|h3c_hm2004-du",
-            "kmod-mt7915e kmod-mt7916-firmware airoha-en7581-mt7916-npu-firmware wpad-openssl",
+            "kmod-mt7915e kmod-mt7916-firmware airoha-en7581-mt7916-clanker-npu-firmware wpad-openssl",
             "缺少 WiFi/NPU 包",
             "riscv64-unknown-elf-gcc riscv64-unknown-elf-nm riscv64-unknown-elf-objcopy",
             "gcc-riscv64-unknown-elf 与 binutils-riscv64-unknown-elf",

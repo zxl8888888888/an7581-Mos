@@ -176,4 +176,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "个人版精简固件 $(date +%Y%m%d-%H%M)" \
-            --notes "R17a（2026-12-25）：个人精简版仅 XG-040G-MD；加入 AN7581 NPU 二层桥接硬件加速（OpenWrt PR #24038）；R17a，批次 P27。" || true
+            --notes "R17b（2026-12-26）：个人精简版仅 XG-040G-MD；升级 ClankerNPU 735529c AN7581 NPU 固件；R17b，批次 P27。" || true

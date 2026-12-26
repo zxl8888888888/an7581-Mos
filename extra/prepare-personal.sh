@@ -38,6 +38,11 @@ group "AN7581 NPU 二层桥接硬件加速（PR #24038）"
 bash "$REPO/scripts/patch-npu-bridge.sh" "$SRC" "$REPO"
 endg
 
+# R17b: ClankerNPU 735529c replaces vendor AN7581 NPU images
+group "ClankerNPU AN7581 固件（735529c）"
+bash "$REPO/scripts/patch-clanker-npu.sh" "$SRC" "$REPO"
+endg
+
 # R16 版本标识：镜像版本从 SNAPSHOT 改为 Mos R<REVISION>
 bash "$REPO/scripts/patch-version.sh" "$SRC" "$REPO"
 

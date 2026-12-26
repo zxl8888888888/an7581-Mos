@@ -89,6 +89,11 @@ group "AN7581 NPU 二层桥接硬件加速（PR #24038）"
 bash "$REPO/scripts/patch-npu-bridge.sh" "$SRC" "$REPO"
 endg
 
+# R17b: ClankerNPU 735529c replaces vendor AN7581 NPU images
+group "ClankerNPU AN7581 固件（735529c）"
+bash "$REPO/scripts/patch-clanker-npu.sh" "$SRC" "$REPO"
+endg
+
 # ---------------------------------------------------------------
 # 1.5) AES：MF（AN7583）使用 ARMv8 Crypto Extensions 硬件加速；
 #      HG5382A / MD（AN7581，Cortex-A53 无 ARMv8 AES CE）使用软件 AES：
@@ -889,7 +894,7 @@ if [[ "$MODEL" == "hg5585f-ct" || "$MODEL" == "hg5585f-cu" ]]; then
   cat >> .config <<'MT7916'
 CONFIG_PACKAGE_kmod-mt7915e=y
 CONFIG_PACKAGE_kmod-mt7916-firmware=y
-CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware=y
+CONFIG_PACKAGE_airoha-en7581-mt7916-clanker-npu-firmware=y
 CONFIG_PACKAGE_wpad-openssl=y
 MT7916
 fi
@@ -923,20 +928,27 @@ case "$MODEL" in
     ;;
 esac
 
+# R17b: stock AN7581 NPU firmware must not remain alongside ClankerNPU
+if grep -Eq '^CONFIG_PACKAGE_(airoha-en7581-npu-firmware|airoha-en7581-mt7916-npu-firmware)=y$' .config; then
+  echo "::error::配置仍选中旧版原厂 NPU 固件包"
+  grep -E '^CONFIG_PACKAGE_airoha-en7581-(mt7916-)?npu-firmware=y$' .config || true
+  exit 1
+fi
+
 # WiFi 机型（HG5585F-CT/CU、H3C HM2004-DU）预检：
 #   - 确认 MT7916 WiFi / NPU 固件 / wpad 包未被 defconfig 静默丢弃
-#   - airoha-en7581-mt7916-npu-firmware 的 tdma_retry.py 在编译期需用
+#   - airoha-en7581-mt7916-clanker-npu-firmware 在编译期需用
 #     riscv64-unknown-elf-gcc/nm/objcopy 生成 RV32 补丁代码，缺工具链会编译失败
 #     （由工作流安装 Ubuntu 包 gcc-riscv64-unknown-elf / binutils-riscv64-unknown-elf）
 case "$MODEL" in
   hg5585f-ct|hg5585f-cu|h3c_hm2004-du)
-    for p in kmod-mt7915e kmod-mt7916-firmware airoha-en7581-mt7916-npu-firmware wpad-openssl; do
+    for p in kmod-mt7915e kmod-mt7916-firmware airoha-en7581-mt7916-clanker-npu-firmware wpad-openssl; do
       grep -q "^CONFIG_PACKAGE_${p}=y$" .config || {
         echo "::error::${MODEL} 缺少 WiFi/NPU 包 ${p}（defconfig 未选中）"; exit 1; }
     done
     for tool in riscv64-unknown-elf-gcc riscv64-unknown-elf-nm riscv64-unknown-elf-objcopy; do
       command -v "$tool" >/dev/null 2>&1 || {
-        echo "::error::缺少 ${tool}，无法编译 airoha-en7581-mt7916-npu-firmware"
+        echo "::error::缺少 ${tool}，无法编译 airoha-en7581-mt7916-clanker-npu-firmware"
         echo "::error::请安装 Ubuntu 包 gcc-riscv64-unknown-elf 与 binutils-riscv64-unknown-elf"
         exit 1
       }
@@ -1028,6 +1040,7 @@ for p in luci-app-onu luci-app-pon-status airoha-ponctl airoha-pond airoha-pon-d
          sqm-scripts luci-app-sqm luci-i18n-sqm-zh-cn \
          luci-compat \
          appfilter kmod-oaf luci-app-oaf oaf-feature libuci-lua luci-lib-jsonc luci-lua-runtime \
+         airoha-en7581-clanker-npu-firmware \
          udpxy luci-app-udpxy luci-i18n-udpxy-zh-cn \
          jq bash ${REQUIRED_MODEL_PKGS} ${EXTRA_REQUIRED_PKGS:-}; do
   if ! grep -q "^CONFIG_PACKAGE_${p}=y$" .config; then
@@ -1067,7 +1080,7 @@ if grep -Eq '^CONFIG_PACKAGE_(tailscale|luci-app-tailscale)=y$' .config; then
   exit 1
 fi
 if [[ "$MODEL" == "xg-040g-md" ]]; then
-  if grep -Eq '^CONFIG_PACKAGE_(kmod-mt7915e|kmod-mt7916-firmware|airoha-en7581-mt7916-npu-firmware|wpad-openssl)=y$' .config; then
+  if grep -Eq '^CONFIG_PACKAGE_(kmod-mt7915e|kmod-mt7916-firmware|airoha-en7581-mt7916-(clanker-)?npu-firmware|wpad-openssl)=y$' .config; then
     echo "::error::MD 不应编入 MT7916 WiFi / WED / NPU 加速包"
     grep -E '^CONFIG_PACKAGE_.*(mt7915e|mt7916|wpad-openssl)' .config || true
     exit 1
